@@ -21,10 +21,18 @@ import publicRoutes from './routes/public.routes.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Connect to database
-connectDB();
-
 const app = express();
+
+// Middleware to ensure DB connection before each request (for serverless)
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error('Database connection error:', error);
+    res.status(500).json({ success: false, message: 'Database connection failed' });
+  }
+});
 
 // CORS Configuration for production
 const corsOptions = {
