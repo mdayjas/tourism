@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { config } from './config/env.js';
 import connectDB from './config/db.js';
 import errorHandler from './middleware/error.middleware.js';
+import { setupSwagger } from './config/swagger.js';
 
 // Route imports
 import authRoutes from './routes/auth.routes.js';
@@ -51,6 +52,9 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 if (config.nodeEnv === 'development') {
   app.use(morgan('dev'));
 }
+
+// Setup Swagger API documentation
+setupSwagger(app);
 
 // API Routes
 app.use('/api/auth', authRoutes);

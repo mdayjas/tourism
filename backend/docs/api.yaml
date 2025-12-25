@@ -1,0 +1,1131 @@
+# =====================
+# AUTH ENDPOINTS
+# =====================
+paths:
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+              properties:
+                name:
+                  type: string
+                  example: John Doe
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+                password:
+                  type: string
+                  minLength: 6
+                  example: password123
+                phone:
+                  type: string
+                  example: "+91 9876543210"
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Validation error
+
+  /api/auth/register-operator:
+    post:
+      tags:
+        - Auth
+      summary: Register as a tour operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+                - businessName
+                - phone
+              properties:
+                name:
+                  type: string
+                  example: Tour Operator
+                email:
+                  type: string
+                  format: email
+                  example: operator@example.com
+                password:
+                  type: string
+                  example: password123
+                businessName:
+                  type: string
+                  example: Adventure Tours Ltd
+                phone:
+                  type: string
+                  example: "+91 9876543210"
+                address:
+                  type: object
+                  properties:
+                    street:
+                      type: string
+                    city:
+                      type: string
+                    state:
+                      type: string
+                    country:
+                      type: string
+                    zipCode:
+                      type: string
+      responses:
+        '201':
+          description: Operator registered (pending approval)
+        '400':
+          description: Validation error
+
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+                password:
+                  type: string
+                  example: password123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+
+  /api/auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Not authenticated
+
+  /api/auth/profile:
+    put:
+      tags:
+        - Auth
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '200':
+          description: Profile updated
+        '401':
+          description: Not authenticated
+
+  /api/auth/password:
+    put:
+      tags:
+        - Auth
+      summary: Update password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - currentPassword
+                - newPassword
+              properties:
+                currentPassword:
+                  type: string
+                newPassword:
+                  type: string
+                  minLength: 6
+      responses:
+        '200':
+          description: Password updated
+        '401':
+          description: Invalid current password
+
+  /api/auth/forgot-password:
+    post:
+      tags:
+        - Auth
+      summary: Request password reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '200':
+          description: Reset email sent
+
+  /api/auth/reset-password/{token}:
+    get:
+      tags:
+        - Auth
+      summary: Verify reset token
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Token valid
+        '400':
+          description: Invalid or expired token
+    put:
+      tags:
+        - Auth
+      summary: Reset password with token
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+              properties:
+                password:
+                  type: string
+                  minLength: 6
+      responses:
+        '200':
+          description: Password reset successful
+
+# =====================
+# TOUR ENDPOINTS
+# =====================
+  /api/tours:
+    get:
+      tags:
+        - Tours
+      summary: Get all tours
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+        - in: query
+          name: city
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: minPrice
+          schema:
+            type: number
+        - in: query
+          name: maxPrice
+          schema:
+            type: number
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of tours
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tour'
+    post:
+      tags:
+        - Tours
+      summary: Create a new tour
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - description
+                - city
+                - country
+                - price
+                - duration
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                city:
+                  type: string
+                country:
+                  type: string
+                category:
+                  type: string
+                  enum: [adventure, cultural, nature, food, historical, religious, wildlife, beach, mountain, city]
+                price:
+                  type: number
+                duration:
+                  type: number
+                maxGroupSize:
+                  type: integer
+                coverImage:
+                  type: string
+                images:
+                  type: array
+                  items:
+                    type: string
+                highlights:
+                  type: array
+                  items:
+                    type: string
+                included:
+                  type: array
+                  items:
+                    type: string
+                notIncluded:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Tour created
+        '401':
+          description: Not authorized
+
+  /api/tours/featured:
+    get:
+      tags:
+        - Tours
+      summary: Get featured tours
+      responses:
+        '200':
+          description: Featured tours list
+
+  /api/tours/destinations:
+    get:
+      tags:
+        - Tours
+      summary: Get unique destinations
+      responses:
+        '200':
+          description: List of destinations
+
+  /api/tours/city/{city}:
+    get:
+      tags:
+        - Tours
+      summary: Get tours by city
+      parameters:
+        - in: path
+          name: city
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tours in the city
+
+  /api/tours/{id}:
+    get:
+      tags:
+        - Tours
+      summary: Get single tour
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tour details
+        '404':
+          description: Tour not found
+    put:
+      tags:
+        - Tours
+      summary: Update tour
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tour'
+      responses:
+        '200':
+          description: Tour updated
+        '401':
+          description: Not authorized
+    delete:
+      tags:
+        - Tours
+      summary: Delete tour
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tour deleted
+        '401':
+          description: Not authorized
+
+  /api/tours/{id}/reviews:
+    post:
+      tags:
+        - Tours
+      summary: Add review to tour
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - rating
+                - comment
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comment:
+                  type: string
+      responses:
+        '201':
+          description: Review added
+        '401':
+          description: Not authenticated
+
+# =====================
+# BOOKING ENDPOINTS
+# =====================
+  /api/bookings:
+    get:
+      tags:
+        - Bookings
+      summary: Get all bookings (Admin/Operator)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, confirmed, cancelled, completed, rejected]
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of bookings
+        '401':
+          description: Not authorized
+    post:
+      tags:
+        - Bookings
+      summary: Create a booking
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tour
+                - date
+                - numberOfGuests
+              properties:
+                tour:
+                  type: string
+                  description: Tour ID
+                date:
+                  type: string
+                  format: date
+                numberOfGuests:
+                  type: integer
+                  minimum: 1
+                timeSlot:
+                  type: object
+                  properties:
+                    time:
+                      type: string
+                    optionName:
+                      type: string
+                specialRequests:
+                  type: string
+      responses:
+        '201':
+          description: Booking created
+        '401':
+          description: Not authenticated
+
+  /api/bookings/user:
+    get:
+      tags:
+        - Bookings
+      summary: Get current user's bookings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User's bookings
+
+  /api/bookings/stats:
+    get:
+      tags:
+        - Bookings
+      summary: Get booking statistics
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Booking stats
+
+  /api/bookings/operator:
+    get:
+      tags:
+        - Bookings
+      summary: Get operator's assigned bookings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Operator's bookings
+
+  /api/bookings/{id}:
+    get:
+      tags:
+        - Bookings
+      summary: Get single booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking details
+    put:
+      tags:
+        - Bookings
+      summary: Update booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                date:
+                  type: string
+                  format: date
+                numberOfGuests:
+                  type: integer
+      responses:
+        '200':
+          description: Booking updated
+
+  /api/bookings/{id}/cancel:
+    put:
+      tags:
+        - Bookings
+      summary: Cancel booking
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking cancelled
+
+  /api/bookings/{id}/accept:
+    put:
+      tags:
+        - Bookings
+      summary: Accept booking (Operator)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking accepted
+
+  /api/bookings/{id}/reject:
+    put:
+      tags:
+        - Bookings
+      summary: Reject booking (Operator)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Booking rejected
+
+  /api/bookings/{id}/assign:
+    put:
+      tags:
+        - Bookings
+      summary: Assign booking to operator (Admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - operatorId
+              properties:
+                operatorId:
+                  type: string
+      responses:
+        '200':
+          description: Booking assigned
+
+  /api/bookings/{id}/confirm:
+    put:
+      tags:
+        - Bookings
+      summary: Confirm booking (Admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking confirmed
+
+# =====================
+# USER ENDPOINTS (Admin)
+# =====================
+  /api/users:
+    get:
+      tags:
+        - Users
+      summary: Get all users (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: [user, operator, admin]
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of users
+        '401':
+          description: Not authorized
+
+  /api/users/stats:
+    get:
+      tags:
+        - Users
+      summary: Get user statistics (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User stats
+
+  /api/users/{id}:
+    get:
+      tags:
+        - Users
+      summary: Get single user (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User details
+    put:
+      tags:
+        - Users
+      summary: Update user (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                role:
+                  type: string
+      responses:
+        '200':
+          description: User updated
+    delete:
+      tags:
+        - Users
+      summary: Delete user (Admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User deleted
+
+# =====================
+# ADMIN ENDPOINTS
+# =====================
+  /api/admin/operators:
+    get:
+      tags:
+        - Admin
+      summary: Get all operators
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of operators
+
+  /api/admin/operators/pending:
+    get:
+      tags:
+        - Admin
+      summary: Get pending operator approvals
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Pending operators
+
+  /api/admin/operators/stats:
+    get:
+      tags:
+        - Admin
+      summary: Get operator statistics
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Operator stats
+
+  /api/admin/operators/{id}:
+    get:
+      tags:
+        - Admin
+      summary: Get single operator
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operator details
+
+  /api/admin/operators/{id}/approve:
+    put:
+      tags:
+        - Admin
+      summary: Approve operator
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operator approved
+
+  /api/admin/operators/{id}/reject:
+    put:
+      tags:
+        - Admin
+      summary: Reject operator
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: Operator rejected
+
+# =====================
+# UPLOAD ENDPOINTS
+# =====================
+  /api/upload/images:
+    post:
+      tags:
+        - Upload
+      summary: Upload images
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                images:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 10
+      responses:
+        '200':
+          description: Images uploaded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        url:
+                          type: string
+                        filename:
+                          type: string
+                        originalName:
+                          type: string
+                        size:
+                          type: integer
+
+  /api/upload/images/{filename}:
+    delete:
+      tags:
+        - Upload
+      summary: Delete an image
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: filename
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Image deleted
+
+  /api/upload/bulk-tours:
+    post:
+      tags:
+        - Upload
+      summary: Bulk upload tours from CSV/Excel
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Tours imported
+
+  /api/upload/template:
+    get:
+      tags:
+        - Upload
+      summary: Download bulk upload template
+      responses:
+        '200':
+          description: Excel template file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+# =====================
+# PUBLIC ENDPOINTS
+# =====================
+  /api/public/operators:
+    get:
+      tags:
+        - Public
+      summary: Get all approved operators
+      responses:
+        '200':
+          description: List of approved operators
+
+  /api/public/operators/city/{city}:
+    get:
+      tags:
+        - Public
+      summary: Get operators by city
+      parameters:
+        - in: path
+          name: city
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: state
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Operators in the city
+
+  /api/public/tours/{tourId}/booked-slots:
+    get:
+      tags:
+        - Public
+      summary: Get booked time slots for a tour
+      parameters:
+        - in: path
+          name: tourId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: date
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Booked slots
+
+  /api/health:
+    get:
+      tags:
+        - Public
+      summary: Health check
+      responses:
+        '200':
+          description: API is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  message:
+                    type: string
+                    example: Wanderlust API is running
