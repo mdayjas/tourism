@@ -5,38 +5,52 @@ import xlsx from 'xlsx';
 import asyncHandler from '../utils/asyncHandler.js';
 import Tour from '../models/Tour.js';
 
-// Ensure uploads directory exists
-const uploadsDir = 'uploads';
-const imagesDir = path.join(uploadsDir, 'images');
-const bulkDir = path.join(uploadsDir, 'bulk');
+// Check if running in serverless environment (Vercel)
+const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
 
-[uploadsDir, imagesDir, bulkDir].forEach(dir => {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-});
+// For local development, use disk storage
+let uploadsDir, imagesDir, bulkDir;
+if (!isServerless) {
+  uploadsDir = 'uploads';
+  imagesDir = path.join(uploadsDir, 'images');
+  bulkDir = path.join(uploadsDir, 'bulk');
+  
+  [uploadsDir, imagesDir, bulkDir].forEach(dir => {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  });
+}
 
-// Configure multer for image uploads
-const imageStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, imagesDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
+// Configure multer storage based on environment
+let imageStorage, bulkStorage;
 
-// Configure multer for bulk file uploads (CSV/Excel)
-const bulkStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, bulkDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
+if (isServerless) {
+  // Use memory storage for serverless (Vercel)
+  imageStorage = multer.memoryStorage();
+  bulkStorage = multer.memoryStorage();
+} else {
+  // Use disk storage for local development
+  imageStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, imagesDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    }
+  });
+
+  bulkStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, bulkDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    }
+  });
+}
 
 // File filter for images
 const imageFilter = (req, file, cb) => {
@@ -85,12 +99,30 @@ export const handleImageUpload = asyncHandler(async (req, res) => {
 
   const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
   
-  const imageUrls = req.files.map(file => ({
-    url: `${baseUrl}/uploads/images/${file.filename}`,
-    filename: file.filename,
-    originalName: file.originalname,
-    size: file.size
-  }));
+  // Handle both disk storage (local) and memory storage (serverless)
+  const imageUrls = req.files.map(file => {
+    if (file.buffer) {
+      // Memory storage (serverless) - return base64 data URI
+      // NOTE: For production, you should upload to a cloud storage service (Cloudinary, S3, etc.)
+      const base64 = file.buffer.toString('base64');
+      const mimeType = file.mimetype;
+      return {
+        url: `data:${mimeType};base64,${base64}`,
+        filename: `${Date.now()}-${Math.round(Math.random() * 1E9)}${path.extname(file.originalname)}`,
+        originalName: file.originalname,
+        size: file.size,
+        isBase64: true
+      };
+    } else {
+      // Disk storage (local)
+      return {
+        url: `${baseUrl}/uploads/images/${file.filename}`,
+        filename: file.filename,
+        originalName: file.originalname,
+        size: file.size
+      };
+    }
+  });
 
   res.status(200).json({
     success: true,
@@ -108,12 +140,18 @@ export const handleBulkTourUpload = asyncHandler(async (req, res) => {
     throw new Error('Please upload a CSV or Excel file');
   }
 
-  const filePath = req.file.path;
   let tours = [];
 
   try {
-    // Read the file
-    const workbook = xlsx.readFile(filePath);
+    // Read the file - handle both disk storage (path) and memory storage (buffer)
+    let workbook;
+    if (req.file.buffer) {
+      // Memory storage (serverless)
+      workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+    } else {
+      // Disk storage (local)
+      workbook = xlsx.readFile(req.file.path);
+    }
     const sheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[sheetName];
     const data = xlsx.utils.sheet_to_json(worksheet);
@@ -189,8 +227,10 @@ export const handleBulkTourUpload = asyncHandler(async (req, res) => {
     // Insert valid tours
     const insertedTours = await Tour.insertMany(validTours);
 
-    // Clean up uploaded file
-    fs.unlinkSync(filePath);
+    // Clean up uploaded file (only for disk storage)
+    if (req.file.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
 
     res.status(201).json({
       success: true,
@@ -203,9 +243,9 @@ export const handleBulkTourUpload = asyncHandler(async (req, res) => {
     });
 
   } catch (error) {
-    // Clean up uploaded file on error
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
+    // Clean up uploaded file on error (only for disk storage)
+    if (req.file.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
     }
     throw error;
   }
@@ -273,6 +313,12 @@ export const downloadTemplate = asyncHandler(async (req, res) => {
 // @route   DELETE /api/upload/images/:filename
 // @access  Private (Operator/Admin)
 export const deleteImage = asyncHandler(async (req, res) => {
+  // In serverless environment, file deletion is not supported (files are in memory/cloud storage)
+  if (isServerless) {
+    res.status(400);
+    throw new Error('File deletion not supported in serverless environment. Use cloud storage service.');
+  }
+
   const { filename } = req.params;
   const filePath = path.join(imagesDir, filename);
 
