@@ -1,5 +1,11 @@
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+// Get __dirname equivalent in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const options = {
   definition: {
@@ -99,7 +105,10 @@ const options = {
       { name: 'Public', description: 'Public data endpoints' }
     ]
   },
-  apis: ['./routes/*.js', './docs/*.yaml']
+  apis: [
+    path.join(__dirname, '../routes/*.js'),
+    path.join(__dirname, '../docs/*.yaml')
+  ]
 };
 
 const swaggerSpec = swaggerJsdoc(options);
