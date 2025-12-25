@@ -89,10 +89,20 @@ if (config.nodeEnv === 'production') {
 // Error handler
 app.use(errorHandler);
 
-const PORT = config.port;
-
-app.listen(PORT, () => {
-  console.log(`🚀 Server running in ${config.nodeEnv} mode on port ${PORT}`);
-});
-
+// ✅ Export app for Vercel serverless (no app.listen)
 export default app;
+
+// For local development, start server only if this file is run directly
+const PORT = config.port;
+if (process.env.NODE_ENV !== 'production' || process.env.VERCEL !== '1') {
+  const startServer = () => {
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running in ${config.nodeEnv} mode on port ${PORT}`);
+    });
+  };
+  
+  // Only start if this is the main module
+  if (import.meta.url === `file://${process.argv[1]}`) {
+    startServer();
+  }
+}
