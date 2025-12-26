@@ -53,8 +53,11 @@ app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static files from uploads directory
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Serve static files from uploads directory (development only)
+// In production, images are served from SiteGround
+if (config.nodeEnv !== 'production') {
+  app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+}
 
 // Logging in development
 if (config.nodeEnv === 'development') {
@@ -75,7 +78,7 @@ app.use('/api/public', publicRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'Wanderlust API is running' });
+  res.json({ status: 'ok', message: 'Tripe API is running' });
 });
 
 // Serve frontend in production

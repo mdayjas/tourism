@@ -32,7 +32,7 @@ const Navbar = () => {
               <GlobeAltIcon className="w-6 h-6 text-white" />
             </div>
             <span className="text-xl font-display font-bold bg-gradient-to-r from-primary-600 to-accent-600 bg-clip-text text-transparent">
-              Wanderlust
+              Tripe
             </span>
           </Link>
 

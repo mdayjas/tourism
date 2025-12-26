@@ -7,13 +7,13 @@ import Booking from './models/Booking.js';
 
 dotenv.config();
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/wanderlust';
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/tripe';
 
 // Sample users - Admin is pre-approved, vendors start as pending
 const users = [
   {
     name: 'Admin User',
-    email: 'admin@wanderlust.com',
+    email: 'admin@tripe.com',
     password: 'admin123',
     role: 'admin',
     isApproved: true,
@@ -530,7 +530,7 @@ const seedDatabase = async () => {
 
     console.log('\n✅ Database seeded successfully!');
     console.log('\n📧 Test Accounts:');
-    console.log('Admin: admin@wanderlust.com / admin123');
+    console.log('Admin: admin@tripe.com / admin123');
     console.log('User: john@example.com / user123');
     console.log('\n📝 Operator Registration Flow:');
     console.log('1. Register operator at POST /api/auth/register-operator');

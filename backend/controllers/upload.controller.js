@@ -1,36 +1,41 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 import xlsx from 'xlsx';
+import { Client } from 'basic-ftp';
+import { Readable } from 'stream';
 import asyncHandler from '../utils/asyncHandler.js';
 import Tour from '../models/Tour.js';
 
-// Check if running in serverless environment (Vercel)
-const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
+// Get __dirname equivalent in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// For local development, use disk storage
-let uploadsDir, imagesDir, bulkDir;
-if (!isServerless) {
-  uploadsDir = 'uploads';
+// Check if running in production (Vercel)
+const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL;
+
+// Setup local storage directories for development
+let uploadsDir, imagesDir;
+if (!isProduction) {
+  // Use absolute path relative to backend folder
+  uploadsDir = path.join(__dirname, '..', 'uploads');
   imagesDir = path.join(uploadsDir, 'images');
-  bulkDir = path.join(uploadsDir, 'bulk');
   
-  [uploadsDir, imagesDir, bulkDir].forEach(dir => {
+  [uploadsDir, imagesDir].forEach(dir => {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
   });
 }
 
-// Configure multer storage based on environment
-let imageStorage, bulkStorage;
-
-if (isServerless) {
-  // Use memory storage for serverless (Vercel)
+// Configure storage based on environment
+let imageStorage;
+if (isProduction) {
+  // Production: Use memory storage for FTP upload
   imageStorage = multer.memoryStorage();
-  bulkStorage = multer.memoryStorage();
 } else {
-  // Use disk storage for local development
+  // Development: Use disk storage
   imageStorage = multer.diskStorage({
     destination: (req, file, cb) => {
       cb(null, imagesDir);
@@ -40,17 +45,10 @@ if (isServerless) {
       cb(null, uniqueSuffix + path.extname(file.originalname));
     }
   });
-
-  bulkStorage = multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, bulkDir);
-    },
-    filename: (req, file, cb) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      cb(null, uniqueSuffix + path.extname(file.originalname));
-    }
-  });
 }
+
+// Bulk storage always uses memory (works in both environments)
+const bulkStorage = multer.memoryStorage();
 
 // File filter for images
 const imageFilter = (req, file, cb) => {
@@ -88,7 +86,41 @@ export const uploadBulkFile = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 }).single('file');
 
-// @desc    Upload images
+// FTP upload helper function
+const uploadToSiteGround = async (buffer, filename) => {
+  const client = new Client();
+  client.ftp.verbose = false;
+  
+  try {
+    await client.access({
+      host: process.env.FTP_HOST,
+      user: process.env.FTP_USER,
+      password: process.env.FTP_PASSWORD,
+      secure: false // Set to true if using FTPS
+    });
+    
+    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/tourism/images';
+    
+    // Ensure directory exists
+    await client.ensureDir(remotePath);
+    
+    // Convert buffer to readable stream
+    const stream = Readable.from(buffer);
+    
+    // Upload file
+    await client.uploadFrom(stream, `${remotePath}/${filename}`);
+    
+    // Generate public URL
+    const baseUrl = process.env.SITEGROUND_BASE_URL || 'https://jas.justasolutionaway.com';
+    const publicUrl = `${baseUrl}/uploads/tourism/images/${filename}`;
+    
+    return publicUrl;
+  } finally {
+    client.close();
+  }
+};
+
+// @desc    Upload images (local in dev, SiteGround FTP in production)
 // @route   POST /api/upload/images
 // @access  Private (Operator/Admin)
 export const handleImageUpload = asyncHandler(async (req, res) => {
@@ -97,37 +129,66 @@ export const handleImageUpload = asyncHandler(async (req, res) => {
     throw new Error('Please upload at least one image');
   }
 
-  const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
-  
-  // Handle both disk storage (local) and memory storage (serverless)
-  const imageUrls = req.files.map(file => {
-    if (file.buffer) {
-      // Memory storage (serverless) - return base64 data URI
-      // NOTE: For production, you should upload to a cloud storage service (Cloudinary, S3, etc.)
-      const base64 = file.buffer.toString('base64');
-      const mimeType = file.mimetype;
-      return {
-        url: `data:${mimeType};base64,${base64}`,
-        filename: `${Date.now()}-${Math.round(Math.random() * 1E9)}${path.extname(file.originalname)}`,
-        originalName: file.originalname,
-        size: file.size,
-        isBase64: true
-      };
-    } else {
-      // Disk storage (local)
-      return {
+  const uploadResults = [];
+  const errors = [];
+
+  // PRODUCTION: Upload to SiteGround via FTP
+  if (isProduction) {
+    // Validate FTP credentials are configured
+    if (!process.env.FTP_HOST || !process.env.FTP_USER || !process.env.FTP_PASSWORD) {
+      res.status(500);
+      throw new Error('FTP credentials not configured. Please contact administrator.');
+    }
+
+    for (const file of req.files) {
+      try {
+        // Generate unique filename
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        const ext = path.extname(file.originalname).toLowerCase();
+        const filename = `${uniqueSuffix}${ext}`;
+        
+        // Upload to SiteGround
+        const publicUrl = await uploadToSiteGround(file.buffer, filename);
+        
+        uploadResults.push({
+          url: publicUrl,
+          filename: filename,
+          originalName: file.originalname,
+          size: file.size
+        });
+      } catch (error) {
+        console.error(`Failed to upload ${file.originalname}:`, error.message);
+        errors.push({
+          filename: file.originalname,
+          error: error.message
+        });
+      }
+    }
+  } 
+  // DEVELOPMENT: Store locally in backend/uploads/images
+  else {
+    const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
+    
+    for (const file of req.files) {
+      uploadResults.push({
         url: `${baseUrl}/uploads/images/${file.filename}`,
         filename: file.filename,
         originalName: file.originalname,
         size: file.size
-      };
+      });
     }
-  });
+  }
+
+  if (uploadResults.length === 0) {
+    res.status(500);
+    throw new Error('Failed to upload any images. Please try again.');
+  }
 
   res.status(200).json({
     success: true,
-    message: `${req.files.length} image(s) uploaded successfully`,
-    data: imageUrls
+    message: `${uploadResults.length} image(s) uploaded successfully${errors.length > 0 ? `, ${errors.length} failed` : ''}`,
+    data: uploadResults,
+    errors: errors.length > 0 ? errors : undefined
   });
 });
 
@@ -143,15 +204,8 @@ export const handleBulkTourUpload = asyncHandler(async (req, res) => {
   let tours = [];
 
   try {
-    // Read the file - handle both disk storage (path) and memory storage (buffer)
-    let workbook;
-    if (req.file.buffer) {
-      // Memory storage (serverless)
-      workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
-    } else {
-      // Disk storage (local)
-      workbook = xlsx.readFile(req.file.path);
-    }
+    // Read the file from memory buffer
+    const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
     const sheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[sheetName];
     const data = xlsx.utils.sheet_to_json(worksheet);
@@ -227,11 +281,6 @@ export const handleBulkTourUpload = asyncHandler(async (req, res) => {
     // Insert valid tours
     const insertedTours = await Tour.insertMany(validTours);
 
-    // Clean up uploaded file (only for disk storage)
-    if (req.file.path && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
-
     res.status(201).json({
       success: true,
       message: `${insertedTours.length} tour(s) imported successfully`,
@@ -243,10 +292,6 @@ export const handleBulkTourUpload = asyncHandler(async (req, res) => {
     });
 
   } catch (error) {
-    // Clean up uploaded file on error (only for disk storage)
-    if (req.file.path && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
     throw error;
   }
 });
@@ -309,28 +354,66 @@ export const downloadTemplate = asyncHandler(async (req, res) => {
   res.send(buffer);
 });
 
-// @desc    Delete an uploaded image
+// FTP delete helper function
+const deleteFromSiteGround = async (filename) => {
+  const client = new Client();
+  client.ftp.verbose = false;
+  
+  try {
+    await client.access({
+      host: process.env.FTP_HOST,
+      user: process.env.FTP_USER,
+      password: process.env.FTP_PASSWORD,
+      secure: false
+    });
+    
+    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/tourism/images';
+    await client.remove(`${remotePath}/${filename}`);
+    
+    return true;
+  } finally {
+    client.close();
+  }
+};
+
+// @desc    Delete an uploaded image (local in dev, SiteGround in production)
 // @route   DELETE /api/upload/images/:filename
 // @access  Private (Operator/Admin)
 export const deleteImage = asyncHandler(async (req, res) => {
-  // In serverless environment, file deletion is not supported (files are in memory/cloud storage)
-  if (isServerless) {
-    res.status(400);
-    throw new Error('File deletion not supported in serverless environment. Use cloud storage service.');
-  }
-
   const { filename } = req.params;
-  const filePath = path.join(imagesDir, filename);
-
-  if (!fs.existsSync(filePath)) {
-    res.status(404);
-    throw new Error('Image not found');
+  
+  if (!filename) {
+    res.status(400);
+    throw new Error('Filename is required');
   }
 
-  fs.unlinkSync(filePath);
-
-  res.status(200).json({
-    success: true,
-    message: 'Image deleted successfully'
-  });
+  try {
+    // PRODUCTION: Delete from SiteGround via FTP
+    if (isProduction) {
+      if (!process.env.FTP_HOST || !process.env.FTP_USER || !process.env.FTP_PASSWORD) {
+        res.status(500);
+        throw new Error('FTP credentials not configured. Please contact administrator.');
+      }
+      await deleteFromSiteGround(filename);
+    } 
+    // DEVELOPMENT: Delete from local uploads folder
+    else {
+      const filePath = path.join(imagesDir, filename);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      } else {
+        res.status(404);
+        throw new Error('Image not found');
+      }
+    }
+    
+    res.status(200).json({
+      success: true,
+      message: 'Image deleted successfully'
+    });
+  } catch (error) {
+    console.error('Failed to delete image:', error.message);
+    res.status(500);
+    throw new Error('Failed to delete image from server');
+  }
 });

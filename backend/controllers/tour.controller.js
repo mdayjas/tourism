@@ -116,9 +116,19 @@ export const getTour = asyncHandler(async (req, res) => {
 // @route   POST /api/tours
 // @access  Private/Admin/Operator
 export const createTour = asyncHandler(async (req, res) => {
+  // Debug logging
+  console.log('Creating tour - User:', {
+    id: req.user._id,
+    email: req.user.email,
+    role: req.user.role,
+    isApproved: req.user.isApproved
+  });
+
   req.body.createdBy = req.user._id;
 
   const tour = await Tour.create(req.body);
+
+  console.log('Tour created successfully:', tour._id);
 
   res.status(201).json({
     success: true,

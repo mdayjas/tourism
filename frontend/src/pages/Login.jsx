@@ -74,7 +74,7 @@ const Login = () => {
               <GlobeAltIcon className="w-7 h-7 text-white" />
             </div>
             <span className="text-2xl font-display font-bold bg-gradient-to-r from-primary-600 to-accent-600 bg-clip-text text-transparent">
-              Wanderlust
+              Tripe
             </span>
           </Link>
 
@@ -259,8 +259,8 @@ const Login = () => {
           <div className="mt-8 p-4 bg-slate-50 rounded-xl">
             <p className="text-sm font-medium text-slate-700 mb-2">Demo Accounts:</p>
             <div className="space-y-1 text-xs text-slate-600">
-              <p><strong>Admin:</strong> admin@wanderlust.com / admin123</p>
-              <p><strong>Operator:</strong> operator@wanderlust.com / operator123</p>
+              <p><strong>Admin:</strong> admin@tripe.com / admin123</p>
+              <p><strong>Operator:</strong> operator@tripe.com / operator123</p>
               <p><strong>User:</strong> john@example.com / user123</p>
             </div>
           </div>

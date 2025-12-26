@@ -47,7 +47,7 @@ const Footer = () => {
                 <GlobeAltIcon className="w-6 h-6 text-white" />
               </div>
               <span className="text-xl font-display font-bold text-white">
-                Wanderlust
+                Tripe
               </span>
             </Link>
             <p className="text-slate-400 text-sm leading-relaxed mb-6">
@@ -143,7 +143,7 @@ const Footer = () => {
       <div className="border-t border-slate-800">
         <div className="container-custom py-6 flex flex-col md:flex-row justify-between items-center">
           <p className="text-slate-500 text-sm">
-            © {currentYear} Wanderlust. All rights reserved.
+            © {currentYear} Tripe. All rights reserved.
           </p>
           <div className="flex space-x-6 mt-4 md:mt-0">
             <a href="#" className="text-slate-500 hover:text-slate-300 text-sm">

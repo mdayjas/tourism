@@ -1128,4 +1128,4 @@ paths:
                     example: ok
                   message:
                     type: string
-                    example: Wanderlust API is running
+                    example: Tripe API is running

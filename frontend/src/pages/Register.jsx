@@ -174,7 +174,7 @@ const Register = () => {
               <GlobeAltIcon className="w-7 h-7 text-white" />
             </div>
             <span className="text-2xl font-display font-bold bg-gradient-to-r from-primary-600 to-accent-600 bg-clip-text text-transparent">
-              Wanderlust
+              Tripe
             </span>
           </Link>
 

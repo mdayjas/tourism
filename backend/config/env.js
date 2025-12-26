@@ -13,7 +13,7 @@ export const config = {
   domain: process.env.DOMAIN || 'localhost',
   
   // Database
-  mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/wanderlust',
+  mongoUri: process.env.MONGODB_URI || 'mongodb://localhost:27017/tripe',
   
   // JWT
   jwtSecret: process.env.JWT_SECRET || 'fallback_secret_key',
@@ -28,5 +28,5 @@ export const config = {
     pass: process.env.SMTP_PASS
   },
   fromEmail: process.env.FROM_EMAIL || 'noreply@example.com',
-  fromName: process.env.FROM_NAME || 'Wanderlust'
+  fromName: process.env.FROM_NAME || 'Tripe'
 };

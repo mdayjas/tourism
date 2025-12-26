@@ -1,8 +1,8 @@
-# Wanderlust - Travel Experience Marketplace
+# Tripe - Travel Experience Marketplace
 
 A full-stack MERN application for discovering and booking travel experiences worldwide. Built with React, Node.js, Express, and MongoDB.
 
-![Wanderlust](https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200)
+![Tripe](https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1200)
 
 ## Features
 
@@ -43,7 +43,7 @@ A full-stack MERN application for discovering and booking travel experiences wor
 ## Project Structure
 
 ```
-wanderlust/
+tripe/
 ├── backend/
 │   ├── config/
 │   │   ├── db.js
@@ -116,7 +116,7 @@ npm install
 cp .env.example .env
 
 # Edit .env with your MongoDB URI and JWT secret
-# MONGODB_URI=mongodb://localhost:27017/wanderlust
+# MONGODB_URI=mongodb://localhost:27017/tripe
 # JWT_SECRET=your_secret_key
 # PORT=5000
 
@@ -151,8 +151,8 @@ After running the seed script, you can use these accounts:
 
 | Role   | Email                    | Password   |
 |--------|--------------------------|------------|
-| Admin  | admin@wanderlust.com     | admin123   |
-| Vendor | vendor@wanderlust.com    | vendor123  |
+| Admin  | admin@tripe.com     | admin123   |
+| Vendor | vendor@tripe.com    | vendor123  |
 | User   | john@example.com         | user123    |
 
 ## API Endpoints
@@ -192,18 +192,41 @@ After running the seed script, you can use these accounts:
 
 ## Environment Variables
 
-### Backend (.env)
+### Backend (.env) - Development
 ```
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/wanderlust
+NODE_ENV=development
+
+# Option 1: Local MongoDB
+MONGODB_URI=mongodb://localhost:27017/tripe
+
+# Option 2: MongoDB Atlas (Development)
+# MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/tripe_dev
+
 JWT_SECRET=your_super_secret_jwt_key
 JWT_EXPIRE=7d
-NODE_ENV=development
+```
+
+### Backend (.env.production) - Production
+```
+NODE_ENV=production
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/tripe_prod
+JWT_SECRET=your_production_secret_key
+JWT_EXPIRE=7d
+FRONTEND_URL=https://your-frontend-domain.com
+BACKEND_URL=https://your-backend-domain.com
 ```
 
 ### Frontend (.env)
 ```
 VITE_API_URL=http://localhost:5000/api
+```
+
+### Fix Admin User
+If admin cannot create tours, run:
+```bash
+cd backend
+node scripts/fix-admin.js
 ```
 
 ## Features Roadmap

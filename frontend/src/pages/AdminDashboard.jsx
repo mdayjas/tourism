@@ -185,7 +185,9 @@ const ToursManagement = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [uploadedImages, setUploadedImages] = useState([]);
   const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [bulkUploading, setBulkUploading] = useState(false);
+  const [bulkUploadProgress, setBulkUploadProgress] = useState(0);
   
   const imageInputRef = useRef(null);
   const coverImageInputRef = useRef(null);
@@ -210,13 +212,18 @@ const ToursManagement = () => {
     }
   };
 
-  // Handle image upload
+  // Handle image upload to SiteGround via backend proxy
   const handleImageUpload = async (files, isCover = false) => {
     if (!files || files.length === 0) return;
     
     setUploadingImages(true);
+    setUploadProgress(0);
+    
     try {
-      const response = await uploadAPI.uploadImages(Array.from(files));
+      const response = await uploadAPI.uploadImages(
+        Array.from(files),
+        (progress) => setUploadProgress(progress)
+      );
       const newImages = response.data.map(img => img.url);
       
       if (isCover) {
@@ -224,11 +231,18 @@ const ToursManagement = () => {
       } else {
         setUploadedImages(prev => [...prev, ...newImages]);
       }
-      toast.success(`${newImages.length} image(s) uploaded`);
+      
+      // Show success with any partial failures
+      if (response.errors && response.errors.length > 0) {
+        toast.success(`${newImages.length} image(s) uploaded, ${response.errors.length} failed`);
+      } else {
+        toast.success(`${newImages.length} image(s) uploaded to SiteGround`);
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Image upload failed');
     } finally {
       setUploadingImages(false);
+      setUploadProgress(0);
     }
   };
 
@@ -237,8 +251,13 @@ const ToursManagement = () => {
     if (!file) return;
     
     setBulkUploading(true);
+    setBulkUploadProgress(0);
+    
     try {
-      const response = await uploadAPI.uploadBulkTours(file);
+      const response = await uploadAPI.uploadBulkTours(
+        file,
+        (progress) => setBulkUploadProgress(progress)
+      );
       toast.success(response.message);
       setShowBulkUpload(false);
       fetchTours();
@@ -246,6 +265,7 @@ const ToursManagement = () => {
       toast.error(error.response?.data?.message || 'Bulk upload failed');
     } finally {
       setBulkUploading(false);
+      setBulkUploadProgress(0);
     }
   };
 
@@ -487,8 +507,16 @@ const ToursManagement = () => {
                     onClick={() => bulkFileInputRef.current?.click()}
                     loading={bulkUploading}
                   >
-                    Select File
+                    {bulkUploading ? `Uploading... ${bulkUploadProgress}%` : 'Select File'}
                   </Button>
+                  {bulkUploading && bulkUploadProgress > 0 && (
+                    <div className="w-full max-w-xs mx-auto mt-4 bg-slate-200 rounded-full h-2">
+                      <div 
+                        className="bg-primary-500 h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${bulkUploadProgress}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="bg-slate-50 rounded-xl p-4">
@@ -635,15 +663,27 @@ const ToursManagement = () => {
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => coverImageInputRef.current?.click()}
-                      disabled={uploadingImages}
-                      className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-xl hover:border-primary-400 hover:bg-primary-50 transition-colors"
-                    >
-                      <PhotoIcon className="w-6 h-6 text-slate-400" />
-                      <span className="text-slate-600">{uploadingImages ? 'Uploading...' : 'Upload Cover Image'}</span>
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => coverImageInputRef.current?.click()}
+                        disabled={uploadingImages}
+                        className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-300 rounded-xl hover:border-primary-400 hover:bg-primary-50 transition-colors"
+                      >
+                        <PhotoIcon className="w-6 h-6 text-slate-400" />
+                        <span className="text-slate-600">
+                          {uploadingImages ? `Uploading... ${uploadProgress}%` : 'Upload Cover Image'}
+                        </span>
+                      </button>
+                      {uploadingImages && uploadProgress > 0 && (
+                        <div className="w-full bg-slate-200 rounded-full h-2">
+                          <div 
+                            className="bg-primary-500 h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -678,15 +718,27 @@ const ToursManagement = () => {
                       </div>
                     )}
                     
-                    <button
-                      type="button"
-                      onClick={() => imageInputRef.current?.click()}
-                      disabled={uploadingImages}
-                      className="flex items-center gap-2 px-4 py-2 border-2 border-dashed border-slate-300 rounded-xl hover:border-primary-400 hover:bg-primary-50 transition-colors text-sm"
-                    >
-                      <ArrowUpTrayIcon className="w-5 h-5 text-slate-400" />
-                      <span className="text-slate-600">{uploadingImages ? 'Uploading...' : 'Add More Images'}</span>
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => imageInputRef.current?.click()}
+                        disabled={uploadingImages}
+                        className="flex items-center gap-2 px-4 py-2 border-2 border-dashed border-slate-300 rounded-xl hover:border-primary-400 hover:bg-primary-50 transition-colors text-sm"
+                      >
+                        <ArrowUpTrayIcon className="w-5 h-5 text-slate-400" />
+                        <span className="text-slate-600">
+                          {uploadingImages ? `Uploading... ${uploadProgress}%` : 'Add More Images'}
+                        </span>
+                      </button>
+                      {uploadingImages && uploadProgress > 0 && (
+                        <div className="w-full bg-slate-200 rounded-full h-2">
+                          <div 
+                            className="bg-primary-500 h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${uploadProgress}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 

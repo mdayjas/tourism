@@ -312,7 +312,7 @@ const Home = () => {
             Ready for Your Next Adventure?
           </h2>
           <p className="text-primary-100 text-lg mb-8 max-w-2xl mx-auto">
-            Join millions of travelers who have discovered extraordinary experiences with Wanderlust
+            Join millions of travelers who have discovered extraordinary experiences with Tripe
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/tours" className="btn-secondary">

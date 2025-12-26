@@ -11,12 +11,12 @@ const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Wanderlust Travel API',
+      title: 'Tripe Travel API',
       version: '1.0.0',
       description: 'Travel Experience Marketplace API - Book tours, manage operators, and explore destinations',
       contact: {
         name: 'API Support',
-        email: 'support@wanderlust.com'
+        email: 'support@tripe.com'
       }
     },
     servers: [
@@ -117,7 +117,7 @@ export const setupSwagger = (app) => {
   // Swagger UI
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
     customCss: '.swagger-ui .topbar { display: none }',
-    customSiteTitle: 'Wanderlust API Docs'
+    customSiteTitle: 'Tripe API Docs'
   }));
 
   // JSON spec endpoint
