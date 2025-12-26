@@ -99,7 +99,7 @@ const uploadToSiteGround = async (buffer, filename) => {
       secure: false // Set to true if using FTPS
     });
     
-    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/tourism/images';
+    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/images';
     
     // Ensure directory exists
     await client.ensureDir(remotePath);
@@ -112,7 +112,7 @@ const uploadToSiteGround = async (buffer, filename) => {
     
     // Generate public URL
     const baseUrl = process.env.SITEGROUND_BASE_URL || 'https://jas.justasolutionaway.com';
-    const publicUrl = `${baseUrl}/uploads/tourism/images/${filename}`;
+    const publicUrl = `${baseUrl}/uploads/images/${filename}`;
     
     return publicUrl;
   } finally {
@@ -367,7 +367,7 @@ const deleteFromSiteGround = async (filename) => {
       secure: false
     });
     
-    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/tourism/images';
+    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/images';
     await client.remove(`${remotePath}/${filename}`);
     
     return true;
