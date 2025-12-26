@@ -89,32 +89,52 @@ export const uploadBulkFile = multer({
 // FTP upload helper function
 const uploadToSiteGround = async (buffer, filename) => {
   const client = new Client();
-  client.ftp.verbose = false;
+  client.ftp.verbose = true; // Enable verbose logging for debugging
+  
+  // Log FTP config (without password)
+  console.log('FTP Config:', {
+    host: process.env.FTP_HOST,
+    user: process.env.FTP_USER,
+    hasPassword: !!process.env.FTP_PASSWORD,
+    uploadPath: process.env.FTP_UPLOAD_PATH
+  });
   
   try {
+    console.log('Connecting to FTP server...');
     await client.access({
       host: process.env.FTP_HOST,
       user: process.env.FTP_USER,
       password: process.env.FTP_PASSWORD,
       secure: false // Set to true if using FTPS
     });
+    console.log('FTP connected successfully');
     
     const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/images';
+    console.log('Remote path:', remotePath);
     
     // Ensure directory exists
     await client.ensureDir(remotePath);
+    console.log('Directory ensured:', remotePath);
     
     // Convert buffer to readable stream
     const stream = Readable.from(buffer);
     
     // Upload file
-    await client.uploadFrom(stream, `${remotePath}/${filename}`);
+    const fullPath = `${remotePath}/${filename}`;
+    console.log('Uploading to:', fullPath);
+    await client.uploadFrom(stream, fullPath);
+    console.log('Upload completed successfully');
     
     // Generate public URL
     const baseUrl = process.env.SITEGROUND_BASE_URL || 'https://jas.justasolutionaway.com';
     const publicUrl = `${baseUrl}/uploads/images/${filename}`;
+    console.log('Public URL:', publicUrl);
     
     return publicUrl;
+  } catch (error) {
+    console.error('FTP Upload Error:', error.message);
+    console.error('FTP Error Stack:', error.stack);
+    throw error; // Re-throw to be caught by caller
   } finally {
     client.close();
   }
@@ -181,7 +201,10 @@ export const handleImageUpload = asyncHandler(async (req, res) => {
 
   if (uploadResults.length === 0) {
     res.status(500);
-    throw new Error('Failed to upload any images. Please try again.');
+    const errorMsg = errors.length > 0 
+      ? `Failed to upload images: ${errors.map(e => e.error).join(', ')}`
+      : 'Failed to upload any images. Please try again.';
+    throw new Error(errorMsg);
   }
 
   res.status(200).json({
