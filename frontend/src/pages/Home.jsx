@@ -86,9 +86,12 @@ const Home = () => {
       <section className="relative min-h-[90vh] flex items-center overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0">
-          <img
-            src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1920"
-            alt="Hero background"
+          <video
+            src="/assets/tour.mp4"
+            autoPlay
+            muted
+            loop
+            playsInline
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-slate-900/80 via-slate-900/50 to-transparent" />
@@ -140,15 +143,24 @@ const Home = () => {
             {/* Popular searches */}
             <div className="mt-6 flex flex-wrap gap-2">
               <span className="text-slate-300 text-sm">Popular:</span>
-              {['Paris', 'Tokyo', 'Rome', 'Bali'].map((city) => (
-                <Link
-                  key={city}
-                  to={`/tours?city=${city}`}
-                  className="px-3 py-1 rounded-full bg-white/10 text-white text-sm hover:bg-white/20 transition-colors"
-                >
-                  {city}
-                </Link>
-              ))}
+              {loading ? (
+                // Show skeleton loading for popular destinations
+                [...Array(4)].map((_, i) => (
+                  <div key={i} className="px-3 py-1 rounded-full bg-white/10 text-transparent text-sm animate-pulse">
+                    Loading...
+                  </div>
+                ))
+              ) : (
+                destinations.slice(0, 4).map((dest) => (
+                  <Link
+                    key={dest.city}
+                    to={`/tours?city=${dest.city}`}
+                    className="px-3 py-1 rounded-full bg-white/10 text-white text-sm hover:bg-white/20 transition-colors"
+                  >
+                    {dest.city}
+                  </Link>
+                ))
+              )}
             </div>
           </div>
         </div>
