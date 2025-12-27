@@ -90,14 +90,14 @@ const Tours = () => {
   ).length;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen">
       {/* Header */}
-      <div className="bg-white border-b border-slate-200">
+      <div className="bg-white/5 backdrop-blur-sm border-b border-white/10">
         <div className="container-custom py-8">
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-2">
+          <h1 className="text-3xl md:text-4xl font-display font-bold text-white mb-2">
             Explore Tours & Experiences
           </h1>
-          <p className="text-slate-600">
+          <p className="text-white/60">
             Discover {pagination.total} amazing experiences around the world
           </p>
 
@@ -151,8 +151,8 @@ const Tours = () => {
             {/* Results header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-2">
-                <p className="text-slate-600">
-                  <span className="font-semibold text-slate-900">{pagination.total}</span> tours found
+                <p className="text-white/60">
+                  <span className="font-semibold text-white">{pagination.total}</span> tours found
                 </p>
                 {activeFiltersCount > 0 && (
                   <span className="px-2 py-1 bg-primary-100 text-primary-700 text-xs font-medium rounded-full">
@@ -163,7 +163,7 @@ const Tours = () => {
 
               {/* Sort dropdown */}
               <div className="hidden lg:flex items-center gap-2">
-                <label className="text-sm text-slate-600">Sort by:</label>
+                <label className="text-sm text-white/60">Sort by:</label>
                 <select
                   value={filters.sort}
                   onChange={(e) => setFilters(prev => ({ ...prev, sort: e.target.value }))}
@@ -182,36 +182,36 @@ const Tours = () => {
             {(filters.search || filters.city || filters.category) && (
               <div className="flex flex-wrap gap-2 mb-6">
                 {filters.search && (
-                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-sm">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 text-white text-sm">
                     Search: "{filters.search}"
                     <button
                       onClick={() => {
                         setSearchInput('');
                         setFilters(prev => ({ ...prev, search: '' }));
                       }}
-                      className="ml-2 hover:text-slate-900"
+                      className="ml-2 hover:text-purple-300"
                     >
                       <XMarkIcon className="w-4 h-4" />
                     </button>
                   </span>
                 )}
                 {filters.city && (
-                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-sm">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 text-white text-sm">
                     City: {filters.city}
                     <button
                       onClick={() => setFilters(prev => ({ ...prev, city: '' }))}
-                      className="ml-2 hover:text-slate-900"
+                      className="ml-2 hover:text-purple-300"
                     >
                       <XMarkIcon className="w-4 h-4" />
                     </button>
                   </span>
                 )}
                 {filters.category && (
-                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-sm capitalize">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 text-white text-sm capitalize">
                     {filters.category}
                     <button
                       onClick={() => setFilters(prev => ({ ...prev, category: '' }))}
-                      className="ml-2 hover:text-slate-900"
+                      className="ml-2 hover:text-purple-300"
                     >
                       <XMarkIcon className="w-4 h-4" />
                     </button>
@@ -229,13 +229,13 @@ const Tours = () => {
               </div>
             ) : tours.length === 0 ? (
               <div className="text-center py-16">
-                <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-slate-100 flex items-center justify-center">
-                  <MagnifyingGlassIcon className="w-12 h-12 text-slate-400" />
+                <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-white/10 flex items-center justify-center">
+                  <MagnifyingGlassIcon className="w-12 h-12 text-white/40" />
                 </div>
-                <h3 className="text-xl font-display font-semibold text-slate-900 mb-2">
+                <h3 className="text-xl font-display font-semibold text-white mb-2">
                   No tours found
                 </h3>
-                <p className="text-slate-600 mb-6">
+                <p className="text-white/60 mb-6">
                   Try adjusting your filters or search terms
                 </p>
                 <Button
@@ -300,8 +300,8 @@ const Tours = () => {
                             onClick={() => handlePageChange(page)}
                             className={`w-10 h-10 rounded-lg font-medium transition-colors ${
                               isActive
-                                ? 'bg-primary-600 text-white'
-                                : 'hover:bg-slate-100 text-slate-600'
+                                ? 'bg-purple-600 text-white'
+                                : 'hover:bg-white/10 text-white/60'
                             }`}
                           >
                             {page}

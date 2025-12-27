@@ -95,13 +95,13 @@ const TourFilters = ({ filters, setFilters, onApply }) => {
   };
 
   const FilterSection = ({ title, children }) => (
-    <Disclosure as="div" className="border-b border-slate-200 py-4" defaultOpen>
+    <Disclosure as="div" className="border-b border-white/10 py-4" defaultOpen>
       {({ open }) => (
         <>
           <Disclosure.Button className="flex w-full items-center justify-between text-left">
-            <span className="font-medium text-slate-900">{title}</span>
+            <span className="font-medium text-white">{title}</span>
             <ChevronDownIcon
-              className={`w-5 h-5 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`}
+              className={`w-5 h-5 text-white/50 transition-transform ${open ? 'rotate-180' : ''}`}
             />
           </Disclosure.Button>
           <Disclosure.Panel className="pt-4">
@@ -127,7 +127,7 @@ const TourFilters = ({ filters, setFilters, onApply }) => {
                 onChange={(e) => handleFilterChange('category', e.target.value)}
                 className="w-4 h-4 text-primary-600 border-slate-300 focus:ring-primary-500"
               />
-              <span className="ml-3 text-sm text-slate-600 group-hover:text-slate-900">
+              <span className="ml-3 text-sm text-white/70 group-hover:text-white">
                 {cat.label}
               </span>
             </label>
@@ -152,7 +152,7 @@ const TourFilters = ({ filters, setFilters, onApply }) => {
                 onChange={(e) => handlePriceChange(e.target.value)}
                 className="w-4 h-4 text-primary-600 border-slate-300 focus:ring-primary-500"
               />
-              <span className="ml-3 text-sm text-slate-600 group-hover:text-slate-900">
+              <span className="ml-3 text-sm text-white/70 group-hover:text-white">
                 {range.label}
               </span>
             </label>
@@ -177,7 +177,7 @@ const TourFilters = ({ filters, setFilters, onApply }) => {
                 onChange={(e) => handleDurationChange(e.target.value)}
                 className="w-4 h-4 text-primary-600 border-slate-300 focus:ring-primary-500"
               />
-              <span className="ml-3 text-sm text-slate-600 group-hover:text-slate-900">
+              <span className="ml-3 text-sm text-white/70 group-hover:text-white">
                 {dur.label}
               </span>
             </label>
@@ -198,7 +198,7 @@ const TourFilters = ({ filters, setFilters, onApply }) => {
                 onChange={(e) => handleFilterChange('minRating', e.target.value)}
                 className="w-4 h-4 text-primary-600 border-slate-300 focus:ring-primary-500"
               />
-              <span className="ml-3 text-sm text-slate-600 group-hover:text-slate-900 flex items-center">
+              <span className="ml-3 text-sm text-white/70 group-hover:text-white flex items-center">
                 {rat.value && (
                   <span className="flex items-center mr-1">
                     <StarIcon className="w-4 h-4 text-amber-400 fill-amber-400" />
@@ -215,7 +215,7 @@ const TourFilters = ({ filters, setFilters, onApply }) => {
       <div className="pt-4">
         <button
           onClick={clearFilters}
-          className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+          className="text-sm text-purple-400 hover:text-purple-300 font-medium"
         >
           Clear all filters
         </button>
@@ -298,14 +298,14 @@ const TourFilters = ({ filters, setFilters, onApply }) => {
       {/* Desktop filters */}
       <div className="hidden lg:block">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-slate-900">Filters</h2>
+          <h2 className="text-lg font-semibold text-white">Filters</h2>
         </div>
         <FilterContent />
       </div>
 
       {/* Sort dropdown (shown on both mobile and desktop) */}
       <div className="mb-6 lg:hidden">
-        <label className="block text-sm font-medium text-slate-700 mb-2">
+        <label className="block text-sm font-medium text-white/70 mb-2">
           Sort by
         </label>
         <select

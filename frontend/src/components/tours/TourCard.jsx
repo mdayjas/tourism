@@ -64,13 +64,13 @@ const TourCard = ({ tour }) => {
         {/* Content */}
         <div className="p-5">
           {/* Location */}
-          <div className="flex items-center text-slate-500 text-sm mb-2">
+          <div className="flex items-center text-white/50 text-sm mb-2">
             <MapPinIcon className="w-4 h-4 mr-1" />
             <span>{city}, {country}</span>
           </div>
 
           {/* Title */}
-          <h3 className="font-display font-semibold text-lg text-slate-900 mb-3 line-clamp-2 group-hover:text-primary-600 transition-colors">
+          <h3 className="font-display font-semibold text-lg text-white mb-3 line-clamp-2 group-hover:text-purple-300 transition-colors">
             {title}
           </h3>
 
@@ -78,25 +78,25 @@ const TourCard = ({ tour }) => {
           <div className="flex items-center justify-between text-sm mb-4">
             <div className="flex items-center">
               <StarSolidIcon className="w-4 h-4 text-amber-400 mr-1" />
-              <span className="font-semibold text-slate-900">{rating.toFixed(1)}</span>
-              <span className="text-slate-400 ml-1">({numReviews})</span>
+              <span className="font-semibold text-white">{rating.toFixed(1)}</span>
+              <span className="text-white/40 ml-1">({numReviews})</span>
             </div>
-            <div className="flex items-center text-slate-500">
+            <div className="flex items-center text-white/50">
               <ClockIcon className="w-4 h-4 mr-1" />
               <span>{duration} {duration === 1 ? 'hour' : 'hours'}</span>
             </div>
           </div>
 
           {/* Price */}
-          <div className="flex items-end justify-between pt-3 border-t border-slate-100">
+          <div className="flex items-end justify-between pt-3 border-t border-white/10">
             <div>
-              <span className="text-xs text-slate-500">From</span>
-              <p className="text-xl font-bold text-slate-900">
+              <span className="text-xs text-white/50">From</span>
+              <p className="text-xl font-bold text-white">
                 ₹{price?.toLocaleString('en-IN')}
-                <span className="text-sm font-normal text-slate-500"> / person</span>
+                <span className="text-sm font-normal text-white/50"> / person</span>
               </p>
             </div>
-            <span className="text-primary-600 font-medium text-sm group-hover:underline">
+            <span className="text-purple-400 font-medium text-sm group-hover:underline">
               View Details
             </span>
           </div>

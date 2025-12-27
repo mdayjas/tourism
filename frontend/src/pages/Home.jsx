@@ -162,18 +162,18 @@ const Home = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-16 bg-white border-b border-slate-100">
+      <section className="py-16 bg-white/5 backdrop-blur-sm border-b border-white/10">
         <div className="container-custom">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             {features.map((feature, index) => (
               <div key={index} className="text-center">
-                <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary-100 to-accent-100 flex items-center justify-center">
-                  <feature.icon className="w-7 h-7 text-primary-600" />
+                <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-500/30 to-violet-500/30 flex items-center justify-center">
+                  <feature.icon className="w-7 h-7 text-purple-400" />
                 </div>
-                <h3 className="font-display font-semibold text-slate-900 mb-2">
+                <h3 className="font-display font-semibold text-white mb-2">
                   {feature.title}
                 </h3>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-white/60">
                   {feature.description}
                 </p>
               </div>
@@ -183,13 +183,13 @@ const Home = () => {
       </section>
 
       {/* Categories Section */}
-      <section className="section-padding bg-slate-50">
+      <section className="section-padding">
         <div className="container-custom">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">
+            <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
               Explore by Category
             </h2>
-            <p className="text-slate-600 max-w-2xl mx-auto">
+            <p className="text-white/60 max-w-2xl mx-auto">
               Find your perfect adventure from our diverse collection of experiences
             </p>
           </div>
@@ -223,16 +223,16 @@ const Home = () => {
         <div className="container-custom">
           <div className="flex items-end justify-between mb-12">
             <div>
-              <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">
+              <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
                 Featured Experiences
               </h2>
-              <p className="text-slate-600 max-w-2xl">
+              <p className="text-white/60 max-w-2xl">
                 Our most loved tours, handpicked for extraordinary adventures
               </p>
             </div>
             <Link
               to="/tours?featured=true"
-              className="hidden md:flex items-center text-primary-600 font-semibold hover:text-primary-700 transition-colors"
+              className="hidden md:flex items-center text-purple-400 font-semibold hover:text-purple-300 transition-colors"
             >
               View all
               <ArrowRightIcon className="w-5 h-5 ml-2" />
@@ -258,13 +258,13 @@ const Home = () => {
       </section>
 
       {/* Popular Destinations */}
-      <section className="section-padding bg-slate-900 text-white">
+      <section className="section-padding bg-white/5 backdrop-blur-sm">
         <div className="container-custom">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
               Popular Destinations
             </h2>
-            <p className="text-slate-400 max-w-2xl mx-auto">
+            <p className="text-white/60 max-w-2xl mx-auto">
               Explore trending destinations loved by travelers worldwide
             </p>
           </div>
@@ -306,7 +306,7 @@ const Home = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="section-padding bg-gradient-to-br from-primary-600 via-primary-700 to-accent-700">
+      <section className="section-padding bg-gradient-to-br from-purple-600/50 via-violet-600/50 to-purple-700/50 backdrop-blur-sm">
         <div className="container-custom text-center">
           <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-6">
             Ready for Your Next Adventure?
