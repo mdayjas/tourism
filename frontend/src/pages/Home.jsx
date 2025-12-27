@@ -161,19 +161,28 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-16 bg-white/5 backdrop-blur-sm border-b border-white/10">
+      {/* Features Section - White wave background */}
+      <section className="py-16 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 50%, #f0f4f8 100%)' }}>
+        {/* Decorative wave lines */}
+        <div className="absolute inset-0 opacity-30">
+          <svg className="absolute bottom-0 left-0 w-full h-32" viewBox="0 0 1440 120" preserveAspectRatio="none">
+            <path d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,30 1440,60 L1440,120 L0,120 Z" fill="rgba(200,210,220,0.3)"/>
+          </svg>
+          <svg className="absolute top-0 right-0 w-1/2 h-24" viewBox="0 0 720 80" preserveAspectRatio="none">
+            <path d="M0,40 C180,80 360,0 540,40 C630,60 690,20 720,40" stroke="rgba(180,200,220,0.4)" strokeWidth="1" fill="none"/>
+          </svg>
+        </div>
         <div className="container-custom">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             {features.map((feature, index) => (
               <div key={index} className="text-center">
-                <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-500/30 to-violet-500/30 flex items-center justify-center">
-                  <feature.icon className="w-7 h-7 text-purple-400" />
+                <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary-100 to-accent-100 flex items-center justify-center">
+                  <feature.icon className="w-7 h-7 text-primary-600" />
                 </div>
-                <h3 className="font-display font-semibold text-white mb-2">
+                <h3 className="font-display font-semibold text-slate-900 mb-2">
                   {feature.title}
                 </h3>
-                <p className="text-sm text-white/60">
+                <p className="text-sm text-slate-500">
                   {feature.description}
                 </p>
               </div>
@@ -182,19 +191,25 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Categories Section */}
-      <section className="section-padding">
+      {/* Categories Section - Purple glow background */}
+      <section className="section-padding relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0a0a0a 0%, #1a0a2e 30%, #2d1b4e 50%, #1a0a2e 70%, #0a0a0a 100%)' }}>
         <div className="container-custom">
-          <div className="text-center mb-12">
+          {/* Purple glow effect */}
+          <div className="absolute top-0 right-0 w-3/4 h-full">
+            <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-purple-600 rounded-full filter blur-[150px] opacity-40"></div>
+            <div className="absolute bottom-1/4 right-1/3 w-64 h-64 bg-violet-500 rounded-full filter blur-[100px] opacity-30"></div>
+          </div>
+          
+          <div className="text-center mb-12 relative z-10">
             <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
               Explore by Category
             </h2>
-            <p className="text-white/60 max-w-2xl mx-auto">
+            <p className="text-slate-300 max-w-2xl mx-auto">
               Find your perfect adventure from our diverse collection of experiences
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 relative z-10">
             {categories.map((category) => (
               <Link
                 key={category.slug}
@@ -218,28 +233,38 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Featured Tours Section */}
-      <section className="section-padding">
+      {/* Featured Tours Section - Blue wave background */}
+      <section className="section-padding relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #003366 0%, #004080 30%, #0059b3 50%, #004080 70%, #003366 100%)' }}>
+        {/* Decorative wave lines */}
+        <div className="absolute inset-0 opacity-20">
+          <svg className="absolute bottom-0 left-0 w-full h-40" viewBox="0 0 1440 160" preserveAspectRatio="none">
+            <path d="M0,80 C240,160 480,0 720,80 C960,160 1200,0 1440,80" stroke="rgba(255,255,255,0.3)" strokeWidth="1" fill="none"/>
+            <path d="M0,100 C300,40 600,140 900,80 C1100,40 1300,120 1440,100" stroke="rgba(255,255,255,0.2)" strokeWidth="1" fill="none"/>
+          </svg>
+          <svg className="absolute top-0 right-0 w-3/4 h-32" viewBox="0 0 1080 120" preserveAspectRatio="none">
+            <path d="M0,60 C270,0 540,120 810,60 C945,30 1035,90 1080,60" stroke="rgba(255,255,255,0.25)" strokeWidth="1" fill="none"/>
+          </svg>
+        </div>
         <div className="container-custom">
-          <div className="flex items-end justify-between mb-12">
+          <div className="flex items-end justify-between mb-12 relative z-10">
             <div>
               <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4">
                 Featured Experiences
               </h2>
-              <p className="text-white/60 max-w-2xl">
+              <p className="text-slate-200 max-w-2xl">
                 Our most loved tours, handpicked for extraordinary adventures
               </p>
             </div>
             <Link
               to="/tours?featured=true"
-              className="hidden md:flex items-center text-purple-400 font-semibold hover:text-purple-300 transition-colors"
+              className="hidden md:flex items-center text-white font-semibold hover:text-primary-200 transition-colors"
             >
               View all
               <ArrowRightIcon className="w-5 h-5 ml-2" />
             </Link>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
             {loading ? (
               [...Array(4)].map((_, i) => <TourCardSkeleton key={i} />)
             ) : (
@@ -249,7 +274,7 @@ const Home = () => {
             )}
           </div>
 
-          <div className="mt-8 text-center md:hidden">
+          <div className="mt-8 text-center md:hidden relative z-10">
             <Link to="/tours?featured=true" className="btn-secondary">
               View all experiences
             </Link>
@@ -257,14 +282,29 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Popular Destinations */}
-      <section className="section-padding bg-white/5 backdrop-blur-sm">
-        <div className="container-custom">
+      {/* Popular Destinations - White wave background */}
+      <section className="section-padding relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 50%, #f0f4f8 100%)' }}>
+        {/* Decorative wave lines */}
+        <div className="absolute inset-0 pointer-events-none">
+          {/* Top right wave */}
+          <svg className="absolute top-0 right-0 w-1/2 h-40" viewBox="0 0 600 160" preserveAspectRatio="none">
+            <path d="M0,80 C100,40 200,120 300,80 C400,40 500,100 600,60" stroke="rgba(180,200,220,0.4)" strokeWidth="1" fill="none"/>
+            <path d="M0,100 C150,60 300,140 450,80 C550,40 580,100 600,80" stroke="rgba(160,180,200,0.3)" strokeWidth="1" fill="none"/>
+            <path d="M0,60 C120,100 240,20 360,80 C480,140 540,60 600,100" stroke="rgba(170,190,210,0.25)" strokeWidth="1" fill="none"/>
+          </svg>
+          {/* Bottom left wave */}
+          <svg className="absolute bottom-0 left-0 w-2/3 h-48" viewBox="0 0 800 180" preserveAspectRatio="none">
+            <path d="M0,90 C200,150 400,30 600,90 C700,120 760,60 800,90" stroke="rgba(180,200,220,0.4)" strokeWidth="1" fill="none"/>
+            <path d="M0,120 C150,60 350,150 550,90 C650,50 750,110 800,70" stroke="rgba(160,180,200,0.3)" strokeWidth="1" fill="none"/>
+            <path d="M0,60 C100,120 300,40 500,100 C650,140 750,80 800,120" stroke="rgba(170,190,210,0.25)" strokeWidth="1" fill="none"/>
+          </svg>
+        </div>
+        <div className="container-custom relative z-10">
           <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
+            <h2 className="text-3xl md:text-4xl font-display font-bold text-slate-900 mb-4">
               Popular Destinations
             </h2>
-            <p className="text-white/60 max-w-2xl mx-auto">
+            <p className="text-slate-600 max-w-2xl mx-auto">
               Explore trending destinations loved by travelers worldwide
             </p>
           </div>
@@ -306,7 +346,7 @@ const Home = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="section-padding bg-gradient-to-br from-purple-600/50 via-violet-600/50 to-purple-700/50 backdrop-blur-sm">
+      <section className="section-padding bg-gradient-to-br from-primary-600 via-primary-700 to-accent-700">
         <div className="container-custom text-center">
           <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-6">
             Ready for Your Next Adventure?

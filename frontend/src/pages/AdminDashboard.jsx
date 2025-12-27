@@ -563,14 +563,14 @@ const ToursManagement = () => {
                     <label className="block text-sm font-medium text-slate-700 mb-1">Title *</label>
                     <input
                       {...register('title', { required: 'Title is required' })}
-                      className="input-field-light"
+                      className="input-field"
                       placeholder="Tour title"
                     />
                     {errors.title && <p className="text-red-500 text-sm mt-1">{errors.title.message}</p>}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Category *</label>
-                    <select {...register('category', { required: true })} className="input-field-light">
+                    <select {...register('category', { required: true })} className="input-field">
                       <option value="adventure">Adventure</option>
                       <option value="cultural">Cultural</option>
                       <option value="food">Food & Wine</option>
@@ -588,7 +588,7 @@ const ToursManagement = () => {
                   <textarea
                     {...register('description', { required: 'Description is required' })}
                     rows={4}
-                    className="input-field-light"
+                    className="input-field"
                     placeholder="Tour description"
                   />
                 </div>
@@ -596,15 +596,15 @@ const ToursManagement = () => {
                 <div className="grid md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">City *</label>
-                    <input {...register('city', { required: true })} className="input-field-light" placeholder="City" />
+                    <input {...register('city', { required: true })} className="input-field" placeholder="City" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">State</label>
-                    <input {...register('state')} className="input-field-light" placeholder="State" />
+                    <input {...register('state')} className="input-field" placeholder="State" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Country *</label>
-                    <input {...register('country', { required: true })} className="input-field-light" placeholder="Country" />
+                    <input {...register('country', { required: true })} className="input-field" placeholder="Country" />
                   </div>
                 </div>
 
@@ -614,7 +614,7 @@ const ToursManagement = () => {
                     <input
                       type="number"
                       {...register('price', { required: true, min: 0 })}
-                      className="input-field-light"
+                      className="input-field"
                       placeholder="2999"
                     />
                   </div>
@@ -623,7 +623,7 @@ const ToursManagement = () => {
                     <input
                       type="number"
                       {...register('duration', { required: true, min: 1 })}
-                      className="input-field-light"
+                      className="input-field"
                       placeholder="4"
                     />
                   </div>
@@ -632,7 +632,7 @@ const ToursManagement = () => {
                     <input
                       type="number"
                       {...register('maxGroupSize')}
-                      className="input-field-light"
+                      className="input-field"
                       placeholder="15"
                       defaultValue={15}
                     />
@@ -747,7 +747,7 @@ const ToursManagement = () => {
                   <textarea
                     {...register('highlights')}
                     rows={3}
-                    className="input-field-light"
+                    className="input-field"
                     placeholder="Highlight 1&#10;Highlight 2"
                   />
                 </div>
@@ -755,22 +755,22 @@ const ToursManagement = () => {
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Included (one per line)</label>
-                    <textarea {...register('included')} rows={3} className="input-field-light" placeholder="Guide&#10;Lunch" />
+                    <textarea {...register('included')} rows={3} className="input-field" placeholder="Guide&#10;Lunch" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Not Included (one per line)</label>
-                    <textarea {...register('notIncluded')} rows={3} className="input-field-light" placeholder="Tips&#10;Drinks" />
+                    <textarea {...register('notIncluded')} rows={3} className="input-field" placeholder="Tips&#10;Drinks" />
                   </div>
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Meeting Point</label>
-                    <input {...register('meetingPoint')} className="input-field-light" placeholder="Meeting location" />
+                    <input {...register('meetingPoint')} className="input-field" placeholder="Meeting location" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Languages (comma separated)</label>
-                    <input {...register('languages')} className="input-field-light" placeholder="English, Spanish" defaultValue="English" />
+                    <input {...register('languages')} className="input-field" placeholder="English, Spanish" defaultValue="English" />
                   </div>
                 </div>
 
@@ -783,7 +783,7 @@ const ToursManagement = () => {
                   <textarea
                     {...register('availableOptions')}
                     rows={4}
-                    className="input-field-light font-mono text-sm"
+                    className="input-field font-mono text-sm"
                     placeholder="Private Tour|Exclusive experience with personal guide|500|4&#10;Group Tour|Join other travelers|0|15&#10;VIP Experience|Premium service with extras|1500|2"
                   />
                 </div>
@@ -797,7 +797,7 @@ const ToursManagement = () => {
                   <textarea
                     {...register('itinerary')}
                     rows={5}
-                    className="input-field-light font-mono text-sm"
+                    className="input-field font-mono text-sm"
                     placeholder="09:00|Pickup|Hotel pickup and welcome|Hotel Lobby|30 mins&#10;09:30|First Stop|Visit the historic monument|City Center|1 hour&#10;11:00|Lunch Break|Traditional local cuisine|Local Restaurant|1 hour&#10;12:30|Sightseeing|Explore the old town|Old Town|2 hours&#10;15:00|Return|Drop-off at hotel|Hotel|30 mins"
                   />
                 </div>
@@ -812,7 +812,7 @@ const ToursManagement = () => {
                   <textarea
                     {...register('tourOptions')}
                     rows={5}
-                    className="input-field-light font-mono text-sm"
+                    className="input-field font-mono text-sm"
                     placeholder="Half-Day Tour|Explore Charminar and Golconda Fort|4|9000|10000|8:00 AM,9:00 AM,10:00 AM,11:00 AM|English|true|Lunch,Guide,Transport&#10;Full-Day Tour|Complete city exploration|8|11250|12500|8:00 AM,9:00 AM|English|true|Lunch,Dinner,Guide,Transport,Entry Fees"
                   />
                 </div>
@@ -826,7 +826,7 @@ const ToursManagement = () => {
                   <textarea
                     {...register('aboutActivity')}
                     rows={6}
-                    className="input-field-light"
+                    className="input-field"
                     placeholder="Provide a detailed description of the tour experience...&#10;&#10;What makes this tour special?&#10;What will participants learn or experience?&#10;Any special requirements or recommendations?"
                   />
                 </div>
@@ -1272,7 +1272,7 @@ const BookingsManagement = () => {
                 <select
                   value={selectedOperatorId}
                   onChange={(e) => setSelectedOperatorId(e.target.value)}
-                  className="input-field-light"
+                  className="input-field"
                 >
                   <option value="">Choose an operator...</option>
                   {operators.map((op) => (

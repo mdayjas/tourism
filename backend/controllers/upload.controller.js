@@ -10,23 +10,17 @@ import Tour from '../models/Tour.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Check if running in production (Vercel has read-only filesystem)
-const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL;
-
-// Setup local storage directories
+// Setup local storage directories (same for dev and production)
 const uploadsDir = path.join(__dirname, '..', 'uploads');
 const imagesDir = path.join(uploadsDir, 'images');
 
-// Only create directories in development (production filesystem is read-only)
-if (!isProduction) {
-  [uploadsDir, imagesDir].forEach(dir => {
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-  });
-}
+[uploadsDir, imagesDir].forEach(dir => {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+});
 
-// Configure disk storage for images
+// Configure disk storage for images (same for dev and production)
 const imageStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, imagesDir);
@@ -76,26 +70,18 @@ export const uploadBulkFile = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 }).single('file');
 
-// @desc    Upload images to local storage (backend/uploads/images)
+// @desc    Upload images (local storage)
 // @route   POST /api/upload/images
 // @access  Private (Operator/Admin)
 export const handleImageUpload = asyncHandler(async (req, res) => {
-  // In production (Vercel), filesystem is read-only - uploads must be done locally and committed
-  if (isProduction) {
-    res.status(400);
-    throw new Error('Image uploads are not available in production. Please upload images locally and deploy.');
-  }
-
   if (!req.files || req.files.length === 0) {
     res.status(400);
     throw new Error('Please upload at least one image');
   }
 
-  // Get base URL for serving images
   const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
-  
   const uploadResults = [];
-  
+
   for (const file of req.files) {
     uploadResults.push({
       url: `${baseUrl}/uploads/images/${file.filename}`,
@@ -274,16 +260,10 @@ export const downloadTemplate = asyncHandler(async (req, res) => {
   res.send(buffer);
 });
 
-// @desc    Delete an uploaded image from local storage
+// @desc    Delete an uploaded image (local storage)
 // @route   DELETE /api/upload/images/:filename
 // @access  Private (Operator/Admin)
 export const deleteImage = asyncHandler(async (req, res) => {
-  // In production (Vercel), filesystem is read-only
-  if (isProduction) {
-    res.status(400);
-    throw new Error('Image deletion is not available in production. Please remove images locally and deploy.');
-  }
-
   const { filename } = req.params;
   
   if (!filename) {

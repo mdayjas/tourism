@@ -40,25 +40,25 @@ const Navbar = () => {
           <div className="hidden lg:flex items-center space-x-8">
             <Link 
               to="/tours" 
-              className="text-white/70 hover:text-white font-medium transition-colors"
+              className="text-slate-600 hover:text-primary-600 font-medium transition-colors"
             >
               Explore Tours
             </Link>
             <Link 
               to="/tours?category=adventure" 
-              className="text-white/70 hover:text-white font-medium transition-colors"
+              className="text-slate-600 hover:text-primary-600 font-medium transition-colors"
             >
               Adventures
             </Link>
             <Link 
               to="/tours?category=cultural" 
-              className="text-white/70 hover:text-white font-medium transition-colors"
+              className="text-slate-600 hover:text-primary-600 font-medium transition-colors"
             >
               Cultural
             </Link>
             <Link 
               to="/operators" 
-              className="text-white/70 hover:text-white font-medium transition-colors"
+              className="text-slate-600 hover:text-primary-600 font-medium transition-colors"
             >
               Our Operators
             </Link>
@@ -68,11 +68,11 @@ const Navbar = () => {
           <div className="hidden lg:flex items-center space-x-4">
             {isAuthenticated ? (
               <Menu as="div" className="relative">
-                <Menu.Button className="flex items-center space-x-2 px-4 py-2 rounded-xl hover:bg-white/10 transition-colors">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-violet-500 flex items-center justify-center text-white font-semibold text-sm">
+                <Menu.Button className="flex items-center space-x-2 px-4 py-2 rounded-xl hover:bg-slate-100 transition-colors">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-accent-500 flex items-center justify-center text-white font-semibold text-sm">
                     {user?.name?.charAt(0).toUpperCase()}
                   </div>
-                  <span className="font-medium text-white">{user?.name?.split(' ')[0]}</span>
+                  <span className="font-medium text-slate-700">{user?.name?.split(' ')[0]}</span>
                 </Menu.Button>
                 <Transition
                   as={Fragment}
@@ -132,7 +132,7 @@ const Navbar = () => {
               <>
                 <Link
                   to="/login"
-                  className="px-4 py-2 text-white/70 hover:text-white font-medium transition-colors"
+                  className="px-4 py-2 text-slate-600 hover:text-primary-600 font-medium transition-colors"
                 >
                   Sign in
                 </Link>
@@ -149,12 +149,12 @@ const Navbar = () => {
           {/* Mobile menu button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="lg:hidden p-2 rounded-lg hover:bg-white/10 transition-colors"
+            className="lg:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors"
           >
             {isOpen ? (
-              <XMarkIcon className="w-6 h-6 text-white" />
+              <XMarkIcon className="w-6 h-6 text-slate-700" />
             ) : (
-              <Bars3Icon className="w-6 h-6 text-white" />
+              <Bars3Icon className="w-6 h-6 text-slate-700" />
             )}
           </button>
         </div>
@@ -169,44 +169,44 @@ const Navbar = () => {
           leaveFrom="opacity-100 translate-y-0"
           leaveTo="opacity-0 -translate-y-2"
         >
-          <div className="lg:hidden py-4 border-t border-white/10">
+          <div className="lg:hidden py-4 border-t border-slate-200">
             <div className="flex flex-col space-y-2">
               <Link
                 to="/tours"
                 onClick={() => setIsOpen(false)}
-                className="px-4 py-2 text-white/70 hover:bg-white/10 rounded-lg transition-colors"
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 Explore Tours
               </Link>
               <Link
                 to="/tours?category=adventure"
                 onClick={() => setIsOpen(false)}
-                className="px-4 py-2 text-white/70 hover:bg-white/10 rounded-lg transition-colors"
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 Adventures
               </Link>
               <Link
                 to="/tours?category=cultural"
                 onClick={() => setIsOpen(false)}
-                className="px-4 py-2 text-white/70 hover:bg-white/10 rounded-lg transition-colors"
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 Cultural
               </Link>
               <Link
                 to="/operators"
                 onClick={() => setIsOpen(false)}
-                className="px-4 py-2 text-white/70 hover:bg-white/10 rounded-lg transition-colors"
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 Our Operators
               </Link>
               
-              <div className="border-t border-white/10 pt-2 mt-2">
+              <div className="border-t border-slate-200 pt-2 mt-2">
                 {isAuthenticated ? (
                   <>
                     <Link
                       to="/dashboard"
                       onClick={() => setIsOpen(false)}
-                      className="flex items-center px-4 py-2 text-white/70 hover:bg-white/10 rounded-lg"
+                      className="flex items-center px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"
                     >
                       <UserCircleIcon className="w-5 h-5 mr-2" />
                       My Dashboard
@@ -216,7 +216,7 @@ const Navbar = () => {
                         handleLogout();
                         setIsOpen(false);
                       }}
-                      className="flex items-center w-full px-4 py-2 text-red-400 hover:bg-red-500/10 rounded-lg"
+                      className="flex items-center w-full px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg"
                     >
                       <ArrowRightOnRectangleIcon className="w-5 h-5 mr-2" />
                       Sign out
@@ -227,7 +227,7 @@ const Navbar = () => {
                     <Link
                       to="/login"
                       onClick={() => setIsOpen(false)}
-                      className="block px-4 py-2 text-white/70 hover:bg-white/10 rounded-lg"
+                      className="block px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"
                     >
                       Sign in
                     </Link>
