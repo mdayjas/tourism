@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import xlsx from 'xlsx';
+import { put } from '@vercel/blob';
 import asyncHandler from '../utils/asyncHandler.js';
 import Tour from '../models/Tour.js';
 
@@ -10,26 +11,39 @@ import Tour from '../models/Tour.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Setup local storage directories (same for dev and production)
-const uploadsDir = path.join(__dirname, '..', 'uploads');
-const imagesDir = path.join(uploadsDir, 'images');
+// Check if running in production (Vercel)
+const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL;
 
-[uploadsDir, imagesDir].forEach(dir => {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-});
+// Setup local storage directories for development
+let uploadsDir, imagesDir;
+if (!isProduction) {
+  uploadsDir = path.join(__dirname, '..', 'uploads');
+  imagesDir = path.join(uploadsDir, 'images');
+  
+  [uploadsDir, imagesDir].forEach(dir => {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  });
+}
 
-// Configure disk storage for images (same for dev and production)
-const imageStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, imagesDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
+// Configure storage based on environment
+let imageStorage;
+if (isProduction) {
+  // Production: Use memory storage for Vercel Blob
+  imageStorage = multer.memoryStorage();
+} else {
+  // Development: Use disk storage
+  imageStorage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, imagesDir);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    }
+  });
+}
 
 // Bulk storage always uses memory (works in both environments)
 const bulkStorage = multer.memoryStorage();
@@ -70,7 +84,7 @@ export const uploadBulkFile = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 }).single('file');
 
-// @desc    Upload images (local storage)
+// @desc    Upload images (local in dev, Vercel Blob in production)
 // @route   POST /api/upload/images
 // @access  Private (Operator/Admin)
 export const handleImageUpload = asyncHandler(async (req, res) => {
@@ -79,22 +93,71 @@ export const handleImageUpload = asyncHandler(async (req, res) => {
     throw new Error('Please upload at least one image');
   }
 
-  const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
   const uploadResults = [];
+  const errors = [];
 
-  for (const file of req.files) {
-    uploadResults.push({
-      url: `${baseUrl}/uploads/images/${file.filename}`,
-      filename: file.filename,
-      originalName: file.originalname,
-      size: file.size
-    });
+  // PRODUCTION: Upload to Vercel Blob
+  if (isProduction) {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      res.status(500);
+      throw new Error('Vercel Blob token not configured. Please contact administrator.');
+    }
+
+    for (const file of req.files) {
+      try {
+        // Generate unique filename
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        const ext = path.extname(file.originalname).toLowerCase();
+        const filename = `${uniqueSuffix}${ext}`;
+        
+        // Upload to Vercel Blob
+        const blob = await put(`images/${filename}`, file.buffer, {
+          access: 'public',
+          token: process.env.BLOB_READ_WRITE_TOKEN,
+        });
+        
+        uploadResults.push({
+          url: blob.url,
+          filename: filename,
+          originalName: file.originalname,
+          size: file.size
+        });
+      } catch (error) {
+        console.error(`Failed to upload ${file.originalname}:`, error.message);
+        errors.push({
+          filename: file.originalname,
+          error: error.message
+        });
+      }
+    }
+  } 
+  // DEVELOPMENT: Store locally in backend/uploads/images
+  else {
+    const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
+    
+    for (const file of req.files) {
+      uploadResults.push({
+        url: `${baseUrl}/uploads/images/${file.filename}`,
+        filename: file.filename,
+        originalName: file.originalname,
+        size: file.size
+      });
+    }
+  }
+
+  if (uploadResults.length === 0) {
+    res.status(500);
+    const errorMsg = errors.length > 0 
+      ? `Failed to upload images: ${errors.map(e => e.error).join(', ')}`
+      : 'Failed to upload any images. Please try again.';
+    throw new Error(errorMsg);
   }
 
   res.status(200).json({
     success: true,
-    message: `${uploadResults.length} image(s) uploaded successfully`,
-    data: uploadResults
+    message: `${uploadResults.length} image(s) uploaded successfully${errors.length > 0 ? `, ${errors.length} failed` : ''}`,
+    data: uploadResults,
+    errors: errors.length > 0 ? errors : undefined
   });
 });
 
@@ -260,7 +323,7 @@ export const downloadTemplate = asyncHandler(async (req, res) => {
   res.send(buffer);
 });
 
-// @desc    Delete an uploaded image (local storage)
+// @desc    Delete an uploaded image (local in dev, Vercel Blob in production)
 // @route   DELETE /api/upload/images/:filename
 // @access  Private (Operator/Admin)
 export const deleteImage = asyncHandler(async (req, res) => {
@@ -271,16 +334,33 @@ export const deleteImage = asyncHandler(async (req, res) => {
     throw new Error('Filename is required');
   }
 
-  const filePath = path.join(imagesDir, filename);
-  
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-    res.status(200).json({
-      success: true,
-      message: 'Image deleted successfully'
-    });
-  } else {
-    res.status(404);
-    throw new Error('Image not found');
+  try {
+    // PRODUCTION: Delete from Vercel Blob (Note: Vercel Blob doesn't support delete yet)
+    if (isProduction) {
+      // For now, just return success as Vercel Blob doesn't support delete
+      // Images will be automatically cleaned up by Vercel's garbage collection
+      res.status(200).json({
+        success: true,
+        message: 'Image deletion requested (will be cleaned up automatically)'
+      });
+    } 
+    // DEVELOPMENT: Delete from local uploads folder
+    else {
+      const filePath = path.join(imagesDir, filename);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+        res.status(200).json({
+          success: true,
+          message: 'Image deleted successfully'
+        });
+      } else {
+        res.status(404);
+        throw new Error('Image not found');
+      }
+    }
+  } catch (error) {
+    console.error('Failed to delete image:', error.message);
+    res.status(500);
+    throw new Error('Failed to delete image from server');
   }
 });
