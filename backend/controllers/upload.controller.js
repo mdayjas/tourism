@@ -3,8 +3,6 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import xlsx from 'xlsx';
-import { Client } from 'basic-ftp';
-import { Readable } from 'stream';
 import asyncHandler from '../utils/asyncHandler.js';
 import Tour from '../models/Tour.js';
 
@@ -12,40 +10,27 @@ import Tour from '../models/Tour.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Check if running in production (Vercel)
-const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL;
+// Setup local storage directories (works for both dev and production)
+const uploadsDir = path.join(__dirname, '..', 'uploads');
+const imagesDir = path.join(uploadsDir, 'images');
 
-// Setup local storage directories for development
-let uploadsDir, imagesDir;
-if (!isProduction) {
-  // Use absolute path relative to backend folder
-  uploadsDir = path.join(__dirname, '..', 'uploads');
-  imagesDir = path.join(uploadsDir, 'images');
-  
-  [uploadsDir, imagesDir].forEach(dir => {
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-  });
-}
+// Ensure directories exist
+[uploadsDir, imagesDir].forEach(dir => {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+});
 
-// Configure storage based on environment
-let imageStorage;
-if (isProduction) {
-  // Production: Use memory storage for FTP upload
-  imageStorage = multer.memoryStorage();
-} else {
-  // Development: Use disk storage
-  imageStorage = multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, imagesDir);
-    },
-    filename: (req, file, cb) => {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      cb(null, uniqueSuffix + path.extname(file.originalname));
-    }
-  });
-}
+// Configure disk storage for images (same for dev and production)
+const imageStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, imagesDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
 
 // Bulk storage always uses memory (works in both environments)
 const bulkStorage = multer.memoryStorage();
@@ -86,61 +71,7 @@ export const uploadBulkFile = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 }).single('file');
 
-// FTP upload helper function
-const uploadToSiteGround = async (buffer, filename) => {
-  const client = new Client();
-  client.ftp.verbose = true; // Enable verbose logging for debugging
-  
-  // Log FTP config (without password)
-  console.log('FTP Config:', {
-    host: process.env.FTP_HOST,
-    user: process.env.FTP_USER,
-    hasPassword: !!process.env.FTP_PASSWORD,
-    uploadPath: process.env.FTP_UPLOAD_PATH
-  });
-  
-  try {
-    console.log('Connecting to FTP server...');
-    await client.access({
-      host: process.env.FTP_HOST,
-      user: process.env.FTP_USER,
-      password: process.env.FTP_PASSWORD,
-      secure: false // Set to true if using FTPS
-    });
-    console.log('FTP connected successfully');
-    
-    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/images';
-    console.log('Remote path:', remotePath);
-    
-    // Ensure directory exists
-    await client.ensureDir(remotePath);
-    console.log('Directory ensured:', remotePath);
-    
-    // Convert buffer to readable stream
-    const stream = Readable.from(buffer);
-    
-    // Upload file
-    const fullPath = `${remotePath}/${filename}`;
-    console.log('Uploading to:', fullPath);
-    await client.uploadFrom(stream, fullPath);
-    console.log('Upload completed successfully');
-    
-    // Generate public URL
-    const baseUrl = process.env.SITEGROUND_BASE_URL || 'https://jas.justasolutionaway.com';
-    const publicUrl = `${baseUrl}/uploads/images/${filename}`;
-    console.log('Public URL:', publicUrl);
-    
-    return publicUrl;
-  } catch (error) {
-    console.error('FTP Upload Error:', error.message);
-    console.error('FTP Error Stack:', error.stack);
-    throw error; // Re-throw to be caught by caller
-  } finally {
-    client.close();
-  }
-};
-
-// @desc    Upload images (local in dev, SiteGround FTP in production)
+// @desc    Upload images to local storage (backend/uploads/images)
 // @route   POST /api/upload/images
 // @access  Private (Operator/Admin)
 export const handleImageUpload = asyncHandler(async (req, res) => {
@@ -149,69 +80,24 @@ export const handleImageUpload = asyncHandler(async (req, res) => {
     throw new Error('Please upload at least one image');
   }
 
+  // Get base URL for serving images
+  const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
+  
   const uploadResults = [];
-  const errors = [];
-
-  // PRODUCTION: Upload to SiteGround via FTP
-  if (isProduction) {
-    // Validate FTP credentials are configured
-    if (!process.env.FTP_HOST || !process.env.FTP_USER || !process.env.FTP_PASSWORD) {
-      res.status(500);
-      throw new Error('FTP credentials not configured. Please contact administrator.');
-    }
-
-    for (const file of req.files) {
-      try {
-        // Generate unique filename
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        const ext = path.extname(file.originalname).toLowerCase();
-        const filename = `${uniqueSuffix}${ext}`;
-        
-        // Upload to SiteGround
-        const publicUrl = await uploadToSiteGround(file.buffer, filename);
-        
-        uploadResults.push({
-          url: publicUrl,
-          filename: filename,
-          originalName: file.originalname,
-          size: file.size
-        });
-      } catch (error) {
-        console.error(`Failed to upload ${file.originalname}:`, error.message);
-        errors.push({
-          filename: file.originalname,
-          error: error.message
-        });
-      }
-    }
-  } 
-  // DEVELOPMENT: Store locally in backend/uploads/images
-  else {
-    const baseUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 5000}`;
-    
-    for (const file of req.files) {
-      uploadResults.push({
-        url: `${baseUrl}/uploads/images/${file.filename}`,
-        filename: file.filename,
-        originalName: file.originalname,
-        size: file.size
-      });
-    }
-  }
-
-  if (uploadResults.length === 0) {
-    res.status(500);
-    const errorMsg = errors.length > 0 
-      ? `Failed to upload images: ${errors.map(e => e.error).join(', ')}`
-      : 'Failed to upload any images. Please try again.';
-    throw new Error(errorMsg);
+  
+  for (const file of req.files) {
+    uploadResults.push({
+      url: `${baseUrl}/uploads/images/${file.filename}`,
+      filename: file.filename,
+      originalName: file.originalname,
+      size: file.size
+    });
   }
 
   res.status(200).json({
     success: true,
-    message: `${uploadResults.length} image(s) uploaded successfully${errors.length > 0 ? `, ${errors.length} failed` : ''}`,
-    data: uploadResults,
-    errors: errors.length > 0 ? errors : undefined
+    message: `${uploadResults.length} image(s) uploaded successfully`,
+    data: uploadResults
   });
 });
 
@@ -377,29 +263,7 @@ export const downloadTemplate = asyncHandler(async (req, res) => {
   res.send(buffer);
 });
 
-// FTP delete helper function
-const deleteFromSiteGround = async (filename) => {
-  const client = new Client();
-  client.ftp.verbose = false;
-  
-  try {
-    await client.access({
-      host: process.env.FTP_HOST,
-      user: process.env.FTP_USER,
-      password: process.env.FTP_PASSWORD,
-      secure: false
-    });
-    
-    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/images';
-    await client.remove(`${remotePath}/${filename}`);
-    
-    return true;
-  } finally {
-    client.close();
-  }
-};
-
-// @desc    Delete an uploaded image (local in dev, SiteGround in production)
+// @desc    Delete an uploaded image from local storage
 // @route   DELETE /api/upload/images/:filename
 // @access  Private (Operator/Admin)
 export const deleteImage = asyncHandler(async (req, res) => {
@@ -410,33 +274,16 @@ export const deleteImage = asyncHandler(async (req, res) => {
     throw new Error('Filename is required');
   }
 
-  try {
-    // PRODUCTION: Delete from SiteGround via FTP
-    if (isProduction) {
-      if (!process.env.FTP_HOST || !process.env.FTP_USER || !process.env.FTP_PASSWORD) {
-        res.status(500);
-        throw new Error('FTP credentials not configured. Please contact administrator.');
-      }
-      await deleteFromSiteGround(filename);
-    } 
-    // DEVELOPMENT: Delete from local uploads folder
-    else {
-      const filePath = path.join(imagesDir, filename);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      } else {
-        res.status(404);
-        throw new Error('Image not found');
-      }
-    }
-    
+  const filePath = path.join(imagesDir, filename);
+  
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
     res.status(200).json({
       success: true,
       message: 'Image deleted successfully'
     });
-  } catch (error) {
-    console.error('Failed to delete image:', error.message);
-    res.status(500);
-    throw new Error('Failed to delete image from server');
+  } else {
+    res.status(404);
+    throw new Error('Image not found');
   }
 });
