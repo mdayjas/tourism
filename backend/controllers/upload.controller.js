@@ -10,18 +10,23 @@ import Tour from '../models/Tour.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Setup local storage directories (works for both dev and production)
+// Check if running in production (Vercel has read-only filesystem)
+const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL;
+
+// Setup local storage directories
 const uploadsDir = path.join(__dirname, '..', 'uploads');
 const imagesDir = path.join(uploadsDir, 'images');
 
-// Ensure directories exist
-[uploadsDir, imagesDir].forEach(dir => {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-});
+// Only create directories in development (production filesystem is read-only)
+if (!isProduction) {
+  [uploadsDir, imagesDir].forEach(dir => {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+  });
+}
 
-// Configure disk storage for images (same for dev and production)
+// Configure disk storage for images
 const imageStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, imagesDir);
@@ -75,6 +80,12 @@ export const uploadBulkFile = multer({
 // @route   POST /api/upload/images
 // @access  Private (Operator/Admin)
 export const handleImageUpload = asyncHandler(async (req, res) => {
+  // In production (Vercel), filesystem is read-only - uploads must be done locally and committed
+  if (isProduction) {
+    res.status(400);
+    throw new Error('Image uploads are not available in production. Please upload images locally and deploy.');
+  }
+
   if (!req.files || req.files.length === 0) {
     res.status(400);
     throw new Error('Please upload at least one image');
@@ -267,6 +278,12 @@ export const downloadTemplate = asyncHandler(async (req, res) => {
 // @route   DELETE /api/upload/images/:filename
 // @access  Private (Operator/Admin)
 export const deleteImage = asyncHandler(async (req, res) => {
+  // In production (Vercel), filesystem is read-only
+  if (isProduction) {
+    res.status(400);
+    throw new Error('Image deletion is not available in production. Please remove images locally and deploy.');
+  }
+
   const { filename } = req.params;
   
   if (!filename) {
