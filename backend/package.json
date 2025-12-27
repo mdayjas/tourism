@@ -7,11 +7,10 @@
   "scripts": {
     "start": "node api/index.js",
     "dev": "nodemon server.js",
-    "seed": "node seed.js",
-    "sync-images": "node scripts/sync-images.js"
+    "seed": "node seed.js"
   },
   "dependencies": {
-    "@vercel/blob": "^0.15.1",
+    "basic-ftp": "^5.0.5",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",

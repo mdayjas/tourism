@@ -3,7 +3,8 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import xlsx from 'xlsx';
-import { put } from '@vercel/blob';
+import { Client } from 'basic-ftp';
+import { Readable } from 'stream';
 import asyncHandler from '../utils/asyncHandler.js';
 import Tour from '../models/Tour.js';
 
@@ -17,6 +18,7 @@ const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL
 // Setup local storage directories for development
 let uploadsDir, imagesDir;
 if (!isProduction) {
+  // Use absolute path relative to backend folder
   uploadsDir = path.join(__dirname, '..', 'uploads');
   imagesDir = path.join(uploadsDir, 'images');
   
@@ -30,7 +32,7 @@ if (!isProduction) {
 // Configure storage based on environment
 let imageStorage;
 if (isProduction) {
-  // Production: Use memory storage for Vercel Blob
+  // Production: Use memory storage for FTP upload
   imageStorage = multer.memoryStorage();
 } else {
   // Development: Use disk storage
@@ -84,7 +86,61 @@ export const uploadBulkFile = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 }).single('file');
 
-// @desc    Upload images (local in dev, Vercel Blob in production)
+// FTP upload helper function
+const uploadToSiteGround = async (buffer, filename) => {
+  const client = new Client();
+  client.ftp.verbose = true; // Enable verbose logging for debugging
+  
+  // Log FTP config (without password)
+  console.log('FTP Config:', {
+    host: process.env.FTP_HOST,
+    user: process.env.FTP_USER,
+    hasPassword: !!process.env.FTP_PASSWORD,
+    uploadPath: process.env.FTP_UPLOAD_PATH
+  });
+  
+  try {
+    console.log('Connecting to FTP server...');
+    await client.access({
+      host: process.env.FTP_HOST,
+      user: process.env.FTP_USER,
+      password: process.env.FTP_PASSWORD,
+      secure: false // Set to true if using FTPS
+    });
+    console.log('FTP connected successfully');
+    
+    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/images';
+    console.log('Remote path:', remotePath);
+    
+    // Ensure directory exists
+    await client.ensureDir(remotePath);
+    console.log('Directory ensured:', remotePath);
+    
+    // Convert buffer to readable stream
+    const stream = Readable.from(buffer);
+    
+    // Upload file
+    const fullPath = `${remotePath}/${filename}`;
+    console.log('Uploading to:', fullPath);
+    await client.uploadFrom(stream, fullPath);
+    console.log('Upload completed successfully');
+    
+    // Generate public URL
+    const baseUrl = process.env.SITEGROUND_BASE_URL || 'https://jas.justasolutionaway.com';
+    const publicUrl = `${baseUrl}/uploads/images/${filename}`;
+    console.log('Public URL:', publicUrl);
+    
+    return publicUrl;
+  } catch (error) {
+    console.error('FTP Upload Error:', error.message);
+    console.error('FTP Error Stack:', error.stack);
+    throw error; // Re-throw to be caught by caller
+  } finally {
+    client.close();
+  }
+};
+
+// @desc    Upload images (local in dev, SiteGround FTP in production)
 // @route   POST /api/upload/images
 // @access  Private (Operator/Admin)
 export const handleImageUpload = asyncHandler(async (req, res) => {
@@ -96,11 +152,12 @@ export const handleImageUpload = asyncHandler(async (req, res) => {
   const uploadResults = [];
   const errors = [];
 
-  // PRODUCTION: Upload to Vercel Blob
+  // PRODUCTION: Upload to SiteGround via FTP
   if (isProduction) {
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    // Validate FTP credentials are configured
+    if (!process.env.FTP_HOST || !process.env.FTP_USER || !process.env.FTP_PASSWORD) {
       res.status(500);
-      throw new Error('Vercel Blob token not configured. Please contact administrator.');
+      throw new Error('FTP credentials not configured. Please contact administrator.');
     }
 
     for (const file of req.files) {
@@ -110,14 +167,11 @@ export const handleImageUpload = asyncHandler(async (req, res) => {
         const ext = path.extname(file.originalname).toLowerCase();
         const filename = `${uniqueSuffix}${ext}`;
         
-        // Upload to Vercel Blob
-        const blob = await put(`images/${filename}`, file.buffer, {
-          access: 'public',
-          token: process.env.BLOB_READ_WRITE_TOKEN,
-        });
+        // Upload to SiteGround
+        const publicUrl = await uploadToSiteGround(file.buffer, filename);
         
         uploadResults.push({
-          url: blob.url,
+          url: publicUrl,
           filename: filename,
           originalName: file.originalname,
           size: file.size
@@ -323,7 +377,29 @@ export const downloadTemplate = asyncHandler(async (req, res) => {
   res.send(buffer);
 });
 
-// @desc    Delete an uploaded image (local in dev, Vercel Blob in production)
+// FTP delete helper function
+const deleteFromSiteGround = async (filename) => {
+  const client = new Client();
+  client.ftp.verbose = false;
+  
+  try {
+    await client.access({
+      host: process.env.FTP_HOST,
+      user: process.env.FTP_USER,
+      password: process.env.FTP_PASSWORD,
+      secure: false
+    });
+    
+    const remotePath = process.env.FTP_UPLOAD_PATH || '/public_html/uploads/images';
+    await client.remove(`${remotePath}/${filename}`);
+    
+    return true;
+  } finally {
+    client.close();
+  }
+};
+
+// @desc    Delete an uploaded image (local in dev, SiteGround in production)
 // @route   DELETE /api/upload/images/:filename
 // @access  Private (Operator/Admin)
 export const deleteImage = asyncHandler(async (req, res) => {
@@ -335,29 +411,29 @@ export const deleteImage = asyncHandler(async (req, res) => {
   }
 
   try {
-    // PRODUCTION: Delete from Vercel Blob (Note: Vercel Blob doesn't support delete yet)
+    // PRODUCTION: Delete from SiteGround via FTP
     if (isProduction) {
-      // For now, just return success as Vercel Blob doesn't support delete
-      // Images will be automatically cleaned up by Vercel's garbage collection
-      res.status(200).json({
-        success: true,
-        message: 'Image deletion requested (will be cleaned up automatically)'
-      });
+      if (!process.env.FTP_HOST || !process.env.FTP_USER || !process.env.FTP_PASSWORD) {
+        res.status(500);
+        throw new Error('FTP credentials not configured. Please contact administrator.');
+      }
+      await deleteFromSiteGround(filename);
     } 
     // DEVELOPMENT: Delete from local uploads folder
     else {
       const filePath = path.join(imagesDir, filename);
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
-        res.status(200).json({
-          success: true,
-          message: 'Image deleted successfully'
-        });
       } else {
         res.status(404);
         throw new Error('Image not found');
       }
     }
+    
+    res.status(200).json({
+      success: true,
+      message: 'Image deleted successfully'
+    });
   } catch (error) {
     console.error('Failed to delete image:', error.message);
     res.status(500);
